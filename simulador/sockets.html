@@ -237,26 +237,63 @@ function forF(k, ln, ini, n, incl) {
 
 /* ===== Mensajes escritos a mano: «texto» + variable + ... ===== */
 const VARS_OK = ['linea', 'i', 'n'];
+// Aritmética entera estilo Java: n * 2, (n + 1) / 2, i % 3, -n ... (solo n, i y números)
+function parseAr(x) {
+  const t = x.match(/\d+|[A-Za-z_]\w*|[-+*\/%()]|\S/g) || []; let p = 0; const vs = new Set();
+  const bad = m => { throw new Error(m); };
+  const prim = () => {
+    const a = t[p++];
+    if (a === undefined) bad('falta algo al final');
+    if (a === '(') { const e = sum(); if (t[p++] !== ')') bad('falta cerrar el paréntesis'); return e; }
+    if (a === '-') { const e = prim(); return v => -e(v); }
+    if (/^\d+$/.test(a)) return () => +a;
+    if (a === 'n' || a === 'i') { vs.add(a); return v => v[a]; }
+    if (/^[A-Za-z_]/.test(a)) bad(a === 'linea' ? 'linea es texto y no se puede multiplicar ni dividir' : `no se encuentra la variable «${a}»`);
+    bad(`no entiendo «${a}»`);
+  };
+  const prod = () => { let l = prim(); while (['*', '/', '%'].includes(t[p])) { const o = t[p++], r = prim(), a = l;
+    l = o === '*' ? v => a(v) * r(v) : o === '/' ? v => { const d = r(v); if (d === 0) throw new Error('ArithmeticException: división entre cero'); return Math.trunc(a(v) / d); } : v => { const d = r(v); if (d === 0) throw new Error('ArithmeticException: división entre cero'); return a(v) % d; }; } return l; };
+  const sum = () => { let l = prod(); while (t[p] === '-' || t[p] === '+') { const o = t[p++], r = prod(), a = l; l = o === '-' ? v => a(v) - r(v) : v => a(v) + r(v); } return l; };
+  const f = sum(); if (p < t.length) bad(`no entiendo «${t[p]}»`);
+  return { a: f, vs: [...vs] };
+}
 function parseExpr(src) {
   const s = String(src || '').trim();
   if (!s) return { err: 'falta el mensaje entre los paréntesis' };
-  const partes = []; let cur = '', q = false;
-  for (const ch of s) { if (ch === '"') q = !q; if (ch === '+' && !q) { partes.push(cur); cur = ''; } else cur += ch; }
+  const partes = []; let cur = '', q = false, d = 0;
+  for (const ch of s) {
+    if (ch === '"') q = !q;
+    if (!q && ch === '(') d++; if (!q && ch === ')') d--;
+    if (ch === '+' && !q && d === 0) { partes.push(cur); cur = ''; } else cur += ch;
+  }
   if (q) return { err: 'falta cerrar las comillas «"»' };
   partes.push(cur);
   const toks = [];
   for (const raw of partes) {
     const x = raw.trim();
     if (/^"[^"]*"$/.test(x)) toks.push({ lit: x.slice(1, -1) });
-    else if (/^\d+$/.test(x)) toks.push({ lit: x });
+    else if (/^\d+$/.test(x)) toks.push({ num: +x });
     else if (VARS_OK.includes(x)) toks.push({ v: x });
     else if (!x) return { err: 'sobra un «+» o falta algo a su lado' };
     else if (/^[A-Za-z_]\w*$/.test(x)) return { err: `no se encuentra la variable «${x}» (¿falta poner el texto entre comillas?)` };
+    else if (/^[\w\s*\/%()\-+]+$/.test(x)) {
+      try { const r = parseAr(x); toks.push({ ar: r.a, vs: r.vs }); }
+      catch (e) { return { err: `línea con «${x}»: ${e.message}` }; }
+    }
     else return { err: `no entiendo «${x}»: el texto va entre comillas y se une con +` };
   }
   return { toks };
 }
-const evalExpr = (toks, vars) => toks.map(x => x.lit !== undefined ? x.lit : (vars[x.v] === null ? 'null' : String(vars[x.v]))).join('');
+// Como en Java: de izquierda a derecha, número + número suma; si hay texto, concatena
+function evalExpr(toks, vars) {
+  let acc = null;
+  for (const x of toks) {
+    let val = x.lit !== undefined ? x.lit : x.num !== undefined ? x.num : x.ar ? x.ar(vars) : (vars[x.v] === null ? 'null' : vars[x.v]);
+    if (acc === null) acc = val;
+    else acc = (typeof acc === 'number' && typeof val === 'number') ? acc + val : String(acc) + String(val);
+  }
+  return String(acc);
+}
 const textoLinea = it => PZ[it.id].libre ? PZ[it.id].tpl(it).map(x => typeof x === 'string' ? x : x.v).join('') : PZ[it.id].t;
 const ENTERO = /^-?\d+$/;
 
@@ -369,7 +406,7 @@ function compilar(k) {
       if (it.arg !== undefined) {
         const e = parseExpr(it.arg);
         if (e.err) errs.push({ idx, msg: `línea ${idx + 1}: ${e.err}` });
-        else { e.toks.filter(x => x.v).forEach(x => falta(x.v)); ln.val = kk => evalExpr(e.toks, R[kk].vars); }
+        else { e.toks.forEach(x => (x.vs || (x.v ? [x.v] : [])).forEach(falta)); ln.val = kk => evalExpr(e.toks, R[kk].vars); }
       } else if (ln.p.id === 'randN') {
         if (!malNum(it.max, 'el número por el que se multiplica') ) { ln.max = +it.max; if (ln.max < 1) errs.push({ idx, msg: `línea ${idx + 1}: el número por el que se multiplica tiene que ser mayor que 0` }); }
       } else if (ln.p.id === 'for') {
