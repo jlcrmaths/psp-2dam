@@ -109,6 +109,8 @@ body.corre .code .ln{white-space:pre-wrap;word-break:break-word;padding:2px 8px 
 body.corre .code .ln.cur{outline:3px solid var(--acc);outline-offset:-3px}
 body.corre .code .ln.cur.blk{outline-color:var(--warn)}
 body.corre .code .ln.cur.err{outline-color:var(--bad)}
+body:not(.corre) .pant, body:not(.corre) .vars{display:none}
+@media (min-width:700px){body:not(.corre) .cols{grid-template-columns:minmax(0,1fr)}}
 body.corre .pant{font-size:18px;min-height:5em}
 body.corre .vars{font-size:1em}
 body.corre .chip{font-size:1.15em;padding:2px 14px}
