@@ -91,7 +91,9 @@ ul#log{margin:0;padding-left:1.2em;max-height:11em;overflow-y:auto;font-size:.9e
 .leyenda b.s{color:#0ea5e9} .leyenda b.c{color:#f97316}
 body.corre .piece{opacity:.5;pointer-events:none}
 .code input.arg{font:inherit;background:#1d2636;color:#ffd479;border:1px solid #3b4a66;border-radius:5px;padding:0 4px;margin:0 2px;min-width:8em}
-.code input.arg:focus{outline:2px solid var(--ok)}
+.code input.arg:focus,.code select.arg:focus{outline:2px solid var(--ok)}
+.code input.arg.num{min-width:2.5em;text-align:center}
+.code select.arg{font:inherit;background:#1d2636;color:#ffd479;border:1px solid #3b4a66;border-radius:5px;padding:0 2px;margin:0 2px}
 .code .nn{cursor:grab}
 /* ===== Vista de ejecución: todo en grande (se activa al ejecutar) ===== */
 #retoLinea{display:none}
@@ -172,7 +174,11 @@ const NOMBRE = { c: 'Cliente', s: 'Servidor' };
 let R = null;
 
 function log(m) { R.log.push(m); }
-function mostrar(k, t) { R[k].out.push({ t }); }
+function mostrar(k, t, nl = true) {
+  const o = R[k].out, u = o[o.length - 1];
+  if (u && u.open) u.t += t; else o.push({ t });
+  o[o.length - 1].open = !nl;
+}
 function leer(k) {
   const me = R[k];
   if (me.closed) throw new Error('SocketException: Socket closed');
@@ -182,11 +188,14 @@ function leer(k) {
   if (sn.q[k] === 0 && q.length === 0 && sn.eof[otro(k)]) return { v: null };
   return null;
 }
-function enviar(k, msg) {
+function enviar(k, msg, nl = true) {
+  if (!nl) { R[k].pend = (R[k].pend || '') + msg; log(`${NOMBRE[k]}: print() añade «${msg}» a la línea, pero sin salto de línea no se envía todavía`); return; }
+  msg = (R[k].pend || '') + msg; R[k].pend = '';
   if (R[k].af) { R.net.q[otro(k)].push(msg); log(`${NOMBRE[k]} envía «${msg}»`); }
   else { R.net.buf[k].push(msg); log(`${NOMBRE[k]}: «${msg}» se queda en el buffer (sin autoFlush no sale)`); }
 }
 function cerrar(k, que) {
+  if (R[k].pend) { R.net.buf[k].push(R[k].pend); R[k].pend = ''; }
   R.net.buf[k].forEach(m => R.net.q[otro(k)].push(m)); R.net.buf[k] = [];
   R.net.eof[k] = true; R[k].closed = true; log(`${NOMBRE[k]}: ${que} (la conexión se cierra)`);
 }
@@ -203,13 +212,12 @@ const PIEZAS = [
   ['Canales', { id: 'pw', t: 'PrintWriter pw = new PrintWriter(s.getOutputStream(), true);', req: ['s'], decl: 'pw', f: k => { R[k].af = true; } }],
   ['Canales', { id: 'pwNo', t: 'PrintWriter pw = new PrintWriter(s.getOutputStream());', req: ['s'], decl: 'pw', f: k => { R[k].af = false; } }],
   ['Variables', { id: 'linea', t: 'String linea;', decl: 'linea' }],
-  ['Variables', { id: 'randN', t: 'int n = (int) (Math.random() * 101);', decl: 'n', f: k => { R[k].vars.n = Math.floor(Math.random() * 101); } }],
+  ['Variables', { id: 'randN', libre: true, def: { max: '101' }, t: 'int n = (int) (Math.random() * ✎);', tpl: it => ['int n = (int) (Math.random() * ', { f: 'max', num: 1, v: it.max }, ');'], decl: 'n', f: (k, ln) => { R[k].vars.n = Math.floor(Math.random() * ln.max); } }],
   ['Variables', { id: 'parseN', t: 'int n = Integer.parseInt(linea);', req: ['linea'], decl: 'n', f: k => { R[k].vars.n = parseInt(R[k].vars.linea, 10); } }],
   ['Enviar', { id: 'pPar', ...msg('n % 2 == 0 ? "par" : "impar"', v => v.n % 2 === 0 ? 'par' : 'impar'), req: ['pw', 'n'] }],
   ['Leer', { id: 'read', t: 'linea = br.readLine();', req: ['br', 'linea'], f: k => lee(k) }],
-  ['Bucles', { id: 'while', kind: 'while', t: 'while ((linea = br.readLine()) != null) {', req: ['br', 'linea'], f: (k, ln) => { const r = lee(k); if (r === 'block') return r; if (r.v === null) return { jump: ln.end + 1 }; } }],
-  ['Bucles', { id: 'for3', kind: 'for', t: 'for (int i = 1; i <= 3; i++) {', decl: 'i', f: (k, ln) => forF(k, ln, 1, 3, true) }],
-  ['Bucles', { id: 'for25', kind: 'for', t: 'for (int i = 0; i < 25; i++) {', decl: 'i', f: (k, ln) => forF(k, ln, 0, 25, false) }],
+  ['Bucles', { id: 'while', kind: 'while', libre: true, def: { cond: '(linea = br.readLine()) != null' }, t: 'while ( ✎ ) {', tpl: it => ['while (', { f: 'cond', v: it.cond }, ') {'], f: (k, ln) => { const r = ln.cond(k); if (r === 'block') return r; if (!r) return { jump: ln.end + 1 }; } }],
+  ['Bucles', { id: 'for', kind: 'for', libre: true, def: { ini: '1', op: '<=', fin: '3' }, t: 'for (int i = ✎; i ✎ ✎; i++) {', tpl: it => ['for (int i = ', { f: 'ini', num: 1, v: it.ini }, '; i ', { f: 'op', sel: ['<', '<='], v: it.op }, ' ', { f: 'fin', num: 1, v: it.fin }, '; i++) {'], decl: 'i', f: (k, ln) => forF(k, ln, ln.ini, ln.fin, ln.it.op === '<=') }],
   ['Bucles', { id: 'fin', kind: 'close', t: '}', f: (k, ln) => { if (ln.pi.kind === 'for') R[k].vars.i++; return { jump: ln.start }; } }],
   ['Cerrar', { id: 'shut', side: 'c', t: 's.shutdownOutput();', req: ['s'], f: k => { R.net.eof[k] = true; log(`${NOMBRE[k]}: se calla (cierra solo la salida) pero sigue escuchando`); } }],
   ['Cerrar', { id: 'cBr', ...cierre('br.close();', 'br') }],
@@ -217,8 +225,8 @@ const PIEZAS = [
   ['Cerrar', { id: 'cS', ...cierre('s.close();', 's') }],
   ['Cerrar', { id: 'cSs', side: 's', ...cierre('ss.close();', 'ss'), f: k => { R.net.listening = false; log('Servidor: puerto cerrado'); } }],
 ];
-PIEZAS.push(['Pantalla', { id: 'outLibre', libre: true, pre: 'System.out.println(', t: 'System.out.println( ✎ );', req: [], f: (k, ln) => mostrar(k, ln.val(k)) }]);
-PIEZAS.push(['Enviar', { id: 'pwLibre', libre: true, pre: 'pw.println(', t: 'pw.println( ✎ );', req: ['pw'], f: (k, ln) => enviar(k, ln.val(k)) }]);
+PIEZAS.push(['Pantalla', { id: 'outLibre', libre: true, def: { arg: '""', modo: 'println' }, t: 'System.out.println( ✎ );', tpl: it => ['System.out.', { f: 'modo', sel: ['println', 'print'], v: it.modo }, '(', { f: 'arg', v: it.arg }, ');'], req: [], f: (k, ln) => mostrar(k, ln.val(k), ln.it.modo !== 'print') }]);
+PIEZAS.push(['Enviar', { id: 'pwLibre', libre: true, def: { arg: '""', modo: 'println' }, t: 'pw.println( ✎ );', tpl: it => ['pw.', { f: 'modo', sel: ['println', 'print'], v: it.modo }, '(', { f: 'arg', v: it.arg }, ');'], req: ['pw'], f: (k, ln) => enviar(k, ln.val(k), ln.it.modo !== 'print') }]);
 const PZ = {}; PIEZAS.forEach(([g, p]) => { p.g = g; p.req = p.req || []; p.f = p.f || (() => {}); PZ[p.id] = p; });
 function forF(k, ln, ini, n, incl) {
   const v = R[k].vars; if (v.i === undefined) v.i = ini;
@@ -247,12 +255,50 @@ function parseExpr(src) {
   return { toks };
 }
 const evalExpr = (toks, vars) => toks.map(x => x.lit !== undefined ? x.lit : (vars[x.v] === null ? 'null' : String(vars[x.v]))).join('');
-const textoLinea = it => PZ[it.id].libre ? PZ[it.id].pre + it.arg + ');' : PZ[it.id].t;
+const textoLinea = it => PZ[it.id].libre ? PZ[it.id].tpl(it).map(x => typeof x === 'string' ? x : x.v).join('') : PZ[it.id].t;
+const ENTERO = /^-?\d+$/;
+
+/* ===== Condición escrita a mano del while ===== */
+// Devuelve { err } o { req: [símbolos necesarios], ev: k => true | false | 'block' }
+function parseCond(src) {
+  const s = String(src || '').trim();
+  if (!s) return { err: 'falta la condición entre los paréntesis' };
+  if (/^\(\s*linea\s*=\s*br\s*\.\s*readLine\s*\(\s*\)\s*\)\s*!=\s*null$/.test(s))
+    return { req: ['br', 'linea'], ev: k => { const r = lee(k); if (r === 'block') return r; return r.v !== null; } };
+  const req = new Set(), ors = [];
+  for (const orTxt of s.split('||')) {
+    const ands = [];
+    for (const raw of orTxt.split('&&')) {
+      const x = raw.trim(); let m;
+      const val = (nom, vars) => { const v = vars[nom]; if (v === undefined) throw new Error(`variable ${nom} sin valor (no se ha leído nada todavía)`); return v; };
+      const num = t => /^\d+$/.test(t) ? { lit: +t } : (t === 'i' || t === 'n') ? (req.add(t), { v: t }) : null;
+      const get = (o, vars) => o.lit !== undefined ? o.lit : val(o.v, vars);
+      if (x === 'true' || x === 'false') ands.push(() => x === 'true');
+      else if ((m = x.match(/^linea\s*(!=|==)\s*null$/))) { req.add('linea'); ands.push(vars => (val('linea', vars) === null) === (m[1] === '==')); }
+      else if ((m = x.match(/^(!?)\s*linea\s*\.\s*equals\s*\(\s*"([^"]*)"\s*\)$/)) || (m = x.match(/^(!?)\s*"([^"]*)"\s*\.\s*equals\s*\(\s*linea\s*\)$/)) ) {
+        req.add('linea'); const neg = m[1] === '!', txt = m[2], pre = /^!?\s*linea/.test(x);
+        ands.push(vars => { const v = val('linea', vars); if (v === null && pre) throw new Error('NullPointerException: linea es null y no se puede llamar a equals()'); return (v === txt) !== neg; });
+      }
+      else if ((m = x.match(/^(\w+)\s*(<=|>=|==|!=|<|>)\s*(\w+)$/))) {
+        const a = num(m[1]), b = num(m[3]);
+        if (!a || !b) return { err: `no entiendo «${x}»: solo se comparan números, i y n` };
+        const op = m[2];
+        ands.push(vars => { const p = get(a, vars), q = get(b, vars); return op === '<' ? p < q : op === '<=' ? p <= q : op === '>' ? p > q : op === '>=' ? p >= q : op === '==' ? p === q : p !== q; });
+      }
+      else if (!x) return { err: 'sobra un «&&» o «||», o falta algo a su lado' };
+      else if (/\breadLine\b/.test(x)) return { err: 'readLine() solo se admite así: (linea = br.readLine()) != null' };
+      else return { err: `no entiendo «${x}»: prueba con (linea = br.readLine()) != null, linea != null, !linea.equals("fin"), i < 5, true...` };
+    }
+    ors.push(ands);
+  }
+  return { req: [...req], ev: k => { const vars = R[k].vars; return ors.some(ands => ands.every(f => f(vars))); } };
+}
 
 /* ===== Retos ===== */
 const SIMBOLO = { ss: 'ServerSocket ss', s: 'Socket s', br: 'BufferedReader br', pw: 'PrintWriter pw', linea: 'String linea', i: 'i (hace falta un for)', n: 'int n' };
 // En las soluciones, 'out:texto' y 'pw:texto' son las piezas con campo libre.
-const solItem = x => x.startsWith('out:') ? { id: 'outLibre', arg: x.slice(4) } : x.startsWith('pw:') ? { id: 'pwLibre', arg: x.slice(3) } : { id: x };
+const solItem = x => x.startsWith('out:') ? { id: 'outLibre', modo: 'println', arg: x.slice(4) } : x.startsWith('pw:') ? { id: 'pwLibre', modo: 'println', arg: x.slice(3) }
+  : x === 'for3' ? { id: 'for', ini: '1', op: '<=', fin: '3' } : x === 'for25' ? { id: 'for', ini: '0', op: '<', fin: '25' } : { id: x, ...(PZ[x].def || {}) };
 const RETOS = [
   { id: 'conectar', titulo: '1. Conectar',
     enun: '<p><b>Objetivo:</b> que el servidor y el cliente se conecten. El servidor muestra «Esperando conexión...» y, cuando llega el cliente, «Conectado». El cliente muestra «Conectado» cuando consigue conectar.</p><p class="hint">Prueba después a cambiar quién arranca primero (arriba). Los mensajes de pantalla los puedes escribir tú con la pieza <code>System.out.println( ✎ )</code>: texto entre comillas y variables unidas con <code>+</code>.</p>',
@@ -303,8 +349,8 @@ function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on
 function insertar(k, pos, id) {
   const p = PZ[id];
   if (p.side && p.side !== k) { toast(`«${p.t.slice(0, 36)}…» es del ${p.side === 's' ? 'servidor' : 'cliente'}: no va en el ${NOMBRE[k].toLowerCase()}`); return false; }
-  code[k].splice(pos, 0, p.libre ? { id, arg: '""' } : { id }); selPieza = null; selHueco = null; limpiar(); pintarEditor();
-  if (p.libre) { const inp = document.querySelector(`.ln[data-k="${k}"][data-i="${pos}"] input`); if (inp) { inp.focus(); inp.setSelectionRange(1, 1); } }
+  code[k].splice(pos, 0, p.libre ? { id, ...p.def } : { id }); selPieza = null; selHueco = null; limpiar(); pintarEditor();
+  if (p.libre) { const inp = document.querySelector(`.ln[data-k="${k}"][data-i="${pos}"] input`); if (inp) { inp.focus(); if (p.def.arg) inp.setSelectionRange(1, 1); } }
   return true;
 }
 function limpiar() { malas = { c: [], s: [] }; }
@@ -314,10 +360,24 @@ function compilar(k) {
   const errs = [], decl = new Set(), pila = [];
   const prog = code[k].map(it => ({ p: PZ[it.id], it, t: textoLinea(it), pi: null }));
   prog.forEach((ln, idx) => {
+    const falta = x => { if (!decl.has(x)) errs.push({ idx, msg: `línea ${idx + 1}: no se encuentra «${SIMBOLO[x] || x}» (todavía no está creado)` }); };
+    const malNum = (txt, que) => { if (!ENTERO.test(String(txt).trim())) { errs.push({ idx, msg: `línea ${idx + 1}: ${que} tiene que ser un número entero` }); return true; } return false; };
     if (ln.p.libre) {
-      const e = parseExpr(ln.it.arg);
-      if (e.err) errs.push({ idx, msg: `línea ${idx + 1}: ${e.err}` });
-      else { e.toks.filter(x => x.v).forEach(x => { if (!decl.has(x.v)) errs.push({ idx, msg: `línea ${idx + 1}: no se encuentra «${SIMBOLO[x.v] || x.v}» (todavía no está creado)` }); }); ln.val = kk => evalExpr(e.toks, R[kk].vars); }
+      const it = ln.it;
+      if (it.arg !== undefined) {
+        const e = parseExpr(it.arg);
+        if (e.err) errs.push({ idx, msg: `línea ${idx + 1}: ${e.err}` });
+        else { e.toks.filter(x => x.v).forEach(x => falta(x.v)); ln.val = kk => evalExpr(e.toks, R[kk].vars); }
+      } else if (ln.p.id === 'randN') {
+        if (!malNum(it.max, 'el número por el que se multiplica') ) { ln.max = +it.max; if (ln.max < 1) errs.push({ idx, msg: `línea ${idx + 1}: el número por el que se multiplica tiene que ser mayor que 0` }); }
+      } else if (ln.p.id === 'for') {
+        const a = malNum(it.ini, 'el valor inicial'), b = malNum(it.fin, 'el límite');
+        if (!a && !b) { ln.ini = +it.ini; ln.fin = +it.fin; }
+      } else if (ln.p.id === 'while') {
+        const c = parseCond(it.cond);
+        if (c.err) errs.push({ idx, msg: `línea ${idx + 1}: ${c.err}` });
+        else { c.req.forEach(falta); ln.cond = c.ev; }
+      }
     }
     ln.p.req.forEach(r => { if (!decl.has(r)) errs.push({ idx, msg: `línea ${idx + 1}: no se encuentra «${SIMBOLO[r] || r}» (todavía no está creado)` }); });
     if (ln.p.decl) {
@@ -424,11 +484,15 @@ function veredicto() {
     return ['ko', `❌ ${esc(t)}`];
   }
   if (R.stuck) {
+    const sp = ['c', 's'].find(k => R[k].pend);
+    if (sp) return ['lock', `🔒 El ${NOMBRE[sp].toLowerCase()} usó <code>pw.print()</code>: sin salto de línea la línea no sale y el otro espera para siempre. Termina la línea con <code>println</code>.`];
     if (n.buf.c.length || n.buf.s.length) return ['lock', '🔒 Hay mensajes atrapados en el <b>buffer</b> (📭): el <code>PrintWriter</code> sin <code>true</code> no los envía, y el otro espera para siempre. Con <code>true</code> cada <code>println()</code> sale al momento.'];
     if (R.c.status === 'blocked' && R.s.status === 'blocked') return ['lock', '🔒 <b>Bloqueo</b>: los dos esperan a que el otro hable (<code>readLine()</code>/<code>accept()</code>). No hay error: los programas siguen vivos pero parados. Cada <code>println()</code> de uno debe encontrar un <code>readLine()</code> del otro.'];
     const b = R.c.status === 'blocked' ? 'c' : 's';
     return ['lock', `🔒 El ${NOMBRE[b].toLowerCase()} se ha quedado esperando algo que nunca llegará (la otra parte ya terminó o no va a enviar más).`];
   }
+  const sinSalto = ['c', 's'].find(k => R[k].pend);
+  if (sinSalto) return ['ko', `❌ El ${NOMBRE[sinSalto].toLowerCase()} terminó con texto de <code>pw.print()</code> sin enviar: sin salto de línea (<code>println</code>) el otro nunca recibe la línea.`];
   if (n.buf.c.length || n.buf.s.length) return ['ko', '❌ Cuando el programa terminó, había mensajes <b>sin enviar</b> en el buffer (📭) y se perdieron. El <code>PrintWriter</code> sin <code>true</code> no envía al momento: usa <code>true</code> (autoFlush).'];
   const falta = reto.check();
   if (falta) return ['info', `ℹ️ No hay errores, pero no cumple el enunciado: ${esc(falta)}.`];
@@ -441,6 +505,12 @@ function indentar(k) {
   let n = 0;
   return code[k].map(it => { const p = PZ[it.id]; if (p.kind === 'close') n = Math.max(0, n - 1); const r = n; if (p.kind === 'for' || p.kind === 'while') n++; return r; });
 }
+const attr = v => esc(v).replace(/"/g, '&quot;');
+function campoHtml(x) {
+  if (typeof x === 'string') return esc(x);
+  if (x.sel) return `<select class="arg" data-f="${x.f}">${x.sel.map(o => `<option${o === x.v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  return `<input class="arg${x.num ? ' num' : ''}" data-f="${x.f}" value="${attr(x.v)}" size="${x.num ? Math.max(3, String(x.v).length + 1) : Math.max(14, String(x.v).length + 2)}" spellcheck="false">`;
+}
 function pintarEditor() {
   ['c', 's'].forEach(k => {
     const ind = indentar(k);
@@ -449,7 +519,7 @@ function pintarEditor() {
       const cur = R && corre && i === R[k].pc && !['done'].includes(R[k].status) ? ' cur' + (R[k].status === 'blocked' ? ' blk' : R[k].status === 'error' ? ' err' : '') : '';
       const mala = malas[k].includes(i) ? ' bad' : '';
       const herr = corre ? '' : `<span class="tools"><button data-a="up" data-k="${k}" data-i="${i}" title="Subir">↑</button><button data-a="dn" data-k="${k}" data-i="${i}" title="Bajar">↓</button><button data-a="rm" data-k="${k}" data-i="${i}" title="Quitar">✕</button></span>`;
-      return `<button class="slot" data-k="${k}" data-pos="${i}">＋</button><div class="ln${cur}${mala}" data-k="${k}" data-i="${i}"><span class="ar">▶</span><span class="nn" draggable="${!corre}" data-k="${k}" data-i="${i}" title="Arrastra para mover">${i + 1}</span>${'    '.repeat(ind[i])}${p.libre ? (corre ? esc(textoLinea(it)) : esc(p.pre) + `<input class="arg" value="${esc(it.arg).replace(/"/g, '&quot;')}" size="${Math.max(14, it.arg.length + 2)}" spellcheck="false">);`) : esc(p.t)}${herr}</div>`;
+      return `<button class="slot" data-k="${k}" data-pos="${i}">＋</button><div class="ln${cur}${mala}" data-k="${k}" data-i="${i}"><span class="ar">▶</span><span class="nn" draggable="${!corre}" data-k="${k}" data-i="${i}" title="Arrastra para mover">${i + 1}</span>${'    '.repeat(ind[i])}${p.libre ? (corre ? esc(textoLinea(it)) : p.tpl(it).map(campoHtml).join('')) : esc(p.t)}${herr}</div>`;
     }).join('') + `<button class="slot" data-k="${k}" data-pos="${code[k].length}">＋ ${code[k].length ? '' : 'pulsa aquí y elige una pieza'}</button>`;
     const box = $('side' + k.toUpperCase()).querySelector('.code');
     box.className = 'code' + (code[k].length ? '' : ' vacio');
@@ -480,9 +550,9 @@ function enlazarEditor() {
     };
   });
   document.querySelectorAll('.nn[draggable="true"]').forEach(d => { d.ondragstart = e => e.dataTransfer.setData('text/plain', `l:${d.dataset.k}:${d.dataset.i}`); });
-  document.querySelectorAll('.ln input.arg').forEach(inp => {
-    const ln = inp.closest('.ln'), k = ln.dataset.k, i = +ln.dataset.i;
-    inp.oninput = () => { code[k][i].arg = inp.value; inp.size = Math.max(14, inp.value.length + 2); if (malas[k].length) { malas[k] = []; ln.classList.remove('bad'); } };
+  document.querySelectorAll('.ln .arg').forEach(inp => {
+    const ln = inp.closest('.ln'), k = ln.dataset.k, i = +ln.dataset.i, f = inp.dataset.f;
+    inp.oninput = inp.onchange = () => { code[k][i][f] = inp.value; if (inp.tagName === 'INPUT') inp.size = Math.max(inp.classList.contains('num') ? 3 : 14, inp.value.length + (inp.classList.contains('num') ? 1 : 2)); if (malas[k].length) { malas[k] = []; ln.classList.remove('bad'); } };
     inp.onkeydown = e => { if (e.key === 'Enter') inp.blur(); };
   });
   document.querySelectorAll('.tools button').forEach(b => b.onclick = () => {
