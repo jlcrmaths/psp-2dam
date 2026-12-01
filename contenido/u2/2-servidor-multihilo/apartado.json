@@ -1,0 +1,5 @@
+{
+  "titulo": "2 Servidor concurrente: un hilo por cliente",
+  "orden": 2,
+  "resumen": "Un servidor que atiende a un cliente y hasta que no termina no mira al siguiente. ¿Cómo puede atender a varios a la vez?"
+}

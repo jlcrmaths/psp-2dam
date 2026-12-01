@@ -57,3 +57,32 @@ En el servidor, `ServerSocket` en el puerto 12349 y `accept()` para esperar al c
 9. En `Cliente`, crea el `Socket` con `"localhost"` y 12349, y los mismos `br` y `pw`.
 10. Haz un `for` de 25 vueltas. En cada una, genera un número entre 0 y 100, envíalo con `pw.println()`, lee la respuesta con `br.readLine()` y muestra «número – respuesta».
 11. Ejecuta primero `Servidor` y después `Cliente`. Comprueba la salida de los dos.
+
+## Ejercicio 3: suma de números por la red (proyecto `SumaSocket`)
+
+Dos programas. El cliente pregunta cuántos números desea. El servidor le dice cuántos números quiere recibir (un número aleatorio). El cliente genera esa cantidad de números aleatorios entre 0 y 100 y se los envía. El servidor los va recibiendo, los suma y le devuelve el resultado al cliente. El cliente muestra por pantalla los números generados y la suma final que le ha pasado el servidor.
+
+Ejecuta los dos programas varias veces y comprueba a mano que la suma es correcta.
+
+### Pistas
+Aquí habla primero el cliente (la pregunta) y contesta el servidor. Después el cliente envía los números y el servidor escucha. Cada mensaje es una línea. El servidor decide cuántos números quiere recibir y se lo dice al cliente, así que el cliente tiene que leer esa respuesta antes de empezar a enviar. Lo que llega por la red es texto, no un número. El servidor lleva la suma mientras recibe: necesita una variable que empiece en 0 y vaya acumulando. Al final el servidor envía la suma y el cliente la lee.
+
+### Más ayuda
+En el servidor, `ServerSocket` en el puerto 12349, `accept()` y los dos canales de siempre. Lee la pregunta del cliente con `readLine()` (no hace falta guardarla). Genera la cantidad de números con `Math.random()`, por ejemplo entre 1 y 10, y envíala con `println()`. Declara `int suma = 0;` y haz un `for` con esa cantidad de vueltas: en cada una lee una línea con `readLine()`, conviértela con `Integer.parseInt` y súmala a `suma` con el operador `+=`. Al terminar el `for`, envía `suma` con `println()`. En el cliente, crea el `Socket` y los mismos dos canales. Envía la pregunta con `println()` y lee la respuesta con `readLine()`; conviértela con `Integer.parseInt` y guárdala en una variable `int`. Haz un `for` con esa cantidad de vueltas: en cada una genera un número entre 0 y 100 con `Math.random()`, envíalo con `println()` y muéstralo por pantalla. Al terminar el `for`, lee la suma con `readLine()` y muéstrala.
+
+### Paso a paso
+1. Crea el proyecto `SumaSocket` y el paquete `sumasocket`.
+2. Crea la clase `Servidor` con su `main`, declarado con `throws IOException`.
+3. En `Servidor`, crea el `ServerSocket` en el puerto 12349, muestra «Esperando conexión...» y llama a `accept()` para obtener el `Socket`.
+4. Crea `br` y `pw` (con autoFlush) a partir de ese socket.
+5. Lee con `br.readLine()` la pregunta del cliente. No hace falta guardarla en una variable.
+6. Declara `int repeticiones` y dale un valor aleatorio entre 1 y 10. Envíalo al cliente con `pw.println()`.
+7. Declara `int suma = 0;`.
+8. Haz un `for` de `repeticiones` vueltas. En cada una, lee una línea con `br.readLine()`, conviértela con `Integer.parseInt` y súmala a `suma` con `+=`.
+9. Después del `for`, envía `suma` al cliente con `pw.println()`.
+10. Crea la clase `Cliente` con su `main`, también con `throws IOException`.
+11. En `Cliente`, crea el `Socket` con `"localhost"` y 12349, y los mismos `br` y `pw`.
+12. Envía la pregunta con `pw.println()`. Lee la respuesta con `br.readLine()`, conviértela con `Integer.parseInt` y guárdala en `int repeticiones`.
+13. Haz un `for` de `repeticiones` vueltas. En cada una, genera un número entre 0 y 100, envíalo con `pw.println()` y muéstralo por pantalla.
+14. Después del `for`, lee la suma con `br.readLine()` y muéstrala con «La suma es: ».
+15. Ejecuta primero `Servidor` y después `Cliente`. Comprueba a mano que la suma de los números mostrados coincide.

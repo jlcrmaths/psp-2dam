@@ -570,6 +570,71 @@ import java.net.Socket;
     <li class="fragment">Lee la respuesta y la muestra junto al número.</li>
   </ol>
 
+--
+
+<!-- html -->
+  <h3>Ejercicio 3: suma de números por la red</h3>
+  <p>Vamos a hacer dos programas:</p>
+  <ul>
+    <li><b>Cliente</b>: pregunta cuántos números desea.</li>
+    <li><b>Servidor</b>: le dice cuántos números quiere recibir (un número aleatorio).</li>
+    <li>El cliente genera esa cantidad de números aleatorios entre 0 y 100 y se los envía.</li>
+    <li>El servidor los va recibiendo, los <b>suma</b> y le devuelve el resultado al cliente.</li>
+    <li>El cliente muestra por pantalla los números generados y la suma final que le ha pasado el servidor.</li>
+  </ul>
+
+--
+
+<!-- html -->
+  <h3>Antes de programar: los turnos</h3>
+  <p>Aquí hablan los dos, pero cada uno en su momento:</p>
+  <ol>
+    <li class="fragment"><b>Cliente</b> habla: «¿Cuántos números deseas?». <b>Servidor</b> escucha.</li>
+    <li class="fragment"><b>Servidor</b> habla: dice cuántos números quiere (un número aleatorio). <b>Cliente</b> escucha.</li>
+    <li class="fragment"><b>Cliente</b> habla: envía esos números, uno por línea. <b>Servidor</b> escucha y va sumando.</li>
+    <li class="fragment"><b>Servidor</b> habla: envía la suma. <b>Cliente</b> la lee y la muestra.</li>
+  </ol>
+  <p class="fragment caja">Cada <code>println()</code> de uno tiene su <code>readLine()</code> en el otro. Si no encajan, se bloquea.</p>
+
+--
+
+<!-- html -->
+  <h3>Solución: el servidor</h3>
+  {{codigo: SumaSocket/Servidor.java :: 10-27 @@ 2-4|5-6|8-10|12|13-16|17}}
+  <ol class="peque">
+    <li class="fragment">Abre el puerto y espera al cliente.</li>
+    <li class="fragment">Crea los dos canales.</li>
+    <li class="fragment">Lee la pregunta del cliente (no la guarda), decide cuántos números quiere (entre 1 y 10) y se lo envía.</li>
+    <li class="fragment"><code>suma</code> es un <b>acumulador</b>: empieza en 0.</li>
+    <li class="fragment">Un <code>for</code> con esa cantidad de vueltas: lee una línea, la convierte con <code>Integer.parseInt</code> y la añade a <code>suma</code> con <code>+=</code>.</li>
+    <li class="fragment">Envía la suma al cliente.</li>
+  </ol>
+
+--
+
+<!-- html -->
+  <h3>Solución: el cliente</h3>
+  {{codigo: SumaSocket/Cliente.java :: 9-23 @@ 2-4|6|7|9|10-12|14}}
+  <ol class="peque">
+    <li class="fragment">Se conecta al servidor y crea los canales.</li>
+    <li class="fragment">Hace la pregunta.</li>
+    <li class="fragment">Lee la respuesta y la convierte en número: cuántos números tiene que enviar.</li>
+    <li class="fragment"><code>for</code> con esa cantidad de vueltas.</li>
+    <li class="fragment">Genera un número entre 0 y 100, lo envía y lo muestra.</li>
+    <li class="fragment">Lee la suma que le devuelve el servidor y la muestra.</li>
+  </ol>
+
+--
+
+<!-- html -->
+  <h3>Pruébalo: ¿suma bien?</h3>
+  <ol>
+    <li>Ejecuta <code>Servidor</code> y después <code>Cliente</code>.</li>
+    <li>En la pantalla del cliente salen los números enviados y «La suma es: …».</li>
+    <li>Suma los números a mano y compara con la respuesta del servidor.</li>
+    <li>Ejecútalo varias veces: cada vez el servidor pide una cantidad distinta de números.</li>
+  </ol>
+
 ---
 
 <!-- html -->
