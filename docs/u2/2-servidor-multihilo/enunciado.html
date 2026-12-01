@@ -15,6 +15,7 @@
 <main class="contenido">
 <h1>Apartado 2 – Servidor concurrente: un hilo por cliente</h1>
 <p>En este apartado el servidor atiende a cada cliente en un hilo distinto. Cada ejemplo y cada ejercicio es un proyecto de NetBeans con varias clases, cada una en su fichero dentro del paquete del proyecto. Siempre aparecen <code>Servidor</code>, <code>HiloServidor</code> (la tarea que atiende a un cliente) y <code>Cliente</code>; algunos añaden más clases. Servidor y cliente son programas distintos que se ejecutan a la vez: se arranca primero el servidor y después los clientes. Usa el puerto 12349.</p>
+<p>Para empezar un ejercicio puedes partir del proyecto base: <strong><a href="Plantilla.zip">descarga Plantilla.zip</a></strong>, descomprímelo y ábrelo en NetBeans con Archivo &gt; Abrir proyecto. Trae <code>Servidor</code>, <code>HiloServidor</code>, <code>Cliente</code>, <code>SimuladorClientes</code> y <code>RecursoCompartido</code> ya preparadas; tú escribes la conversación y los datos compartidos.</p>
 <h3>Ejemplo: atención al cliente (proyecto <code>ServidorMultiCliente</code>)</h3>
 <p>Una empresa tiene un servicio de atención al cliente por teléfono. Si hubiera una sola persona contestando, mientras habla con alguien los demás tendrían que esperar. Por eso hay una centralita que recibe las llamadas y asigna cada una a un agente. La centralita no se queda hablando: asigna la llamada y vuelve a esperar la siguiente.</p>
 <p>En el programa pasa lo mismo:</p>
