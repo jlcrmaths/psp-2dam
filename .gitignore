@@ -13,3 +13,6 @@ contenido/*/*/proyectos/*/manifest.mf
 
 # generado al ejecutar el ejercicio de lectores y escritores
 **/escritores.txt
+
+# el código de los ejercicios no se publica: solo se ve en las diapositivas
+contenido/**/*.java
