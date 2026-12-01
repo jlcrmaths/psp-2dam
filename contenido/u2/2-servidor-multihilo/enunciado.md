@@ -2,6 +2,8 @@
 
 En este apartado el servidor atiende a cada cliente en un hilo distinto. Cada ejemplo y cada ejercicio es un proyecto de NetBeans con varias clases, cada una en su fichero dentro del paquete del proyecto. Siempre aparecen `Servidor`, `HiloServidor` (la tarea que atiende a un cliente) y `Cliente`; algunos añaden más clases. Servidor y cliente son programas distintos que se ejecutan a la vez: se arranca primero el servidor y después los clientes. Usa el puerto 12349.
 
+Para empezar un ejercicio puedes partir del proyecto base: **[descarga Plantilla.zip](Plantilla.zip)**, descomprímelo y ábrelo en NetBeans con Archivo > Abrir proyecto. Trae `Servidor`, `HiloServidor`, `Cliente`, `SimuladorClientes` y `RecursoCompartido` ya preparadas; tú escribes la conversación y los datos compartidos.
+
 ### Ejemplo: atención al cliente (proyecto `ServidorMultiCliente`)
 
 Una empresa tiene un servicio de atención al cliente por teléfono. Si hubiera una sola persona contestando, mientras habla con alguien los demás tendrían que esperar. Por eso hay una centralita que recibe las llamadas y asigna cada una a un agente. La centralita no se queda hablando: asigna la llamada y vuelve a esperar la siguiente.

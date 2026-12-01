@@ -1,4 +1,8 @@
 <!-- html -->
+  <style>
+    .reveal pre code, .reveal pre code td { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .reveal pre code td.hljs-ln-numbers { white-space: nowrap; overflow-wrap: normal; }
+  </style>
   <h2>Comunicaciones en red</h2>
   <p>PSP · 2º DAM · Unidad 2 · Apartado 1</p>
 
@@ -599,12 +603,20 @@ import java.net.Socket;
 --
 
 <!-- html -->
-  <h3>Solución: el servidor</h3>
-  {{codigo: SumaSocket/Servidor.java :: 10-27 @@ 2-4|5-6|8-10|12|13-16|17}}
+  <h3>Solución: el servidor (1)</h3>
+  {{codigo: SumaSocket/Servidor.java :: 10-19 @@ 2-4|5-6|8-10}}
   <ol class="peque">
     <li class="fragment">Abre el puerto y espera al cliente.</li>
     <li class="fragment">Crea los dos canales.</li>
     <li class="fragment">Lee la pregunta del cliente (no la guarda), decide cuántos números quiere (entre 1 y 10) y se lo envía.</li>
+  </ol>
+
+--
+
+<!-- html -->
+  <h3>Solución: el servidor (2)</h3>
+  {{codigo: SumaSocket/Servidor.java :: 21-27 @@ 1|2-5|6}}
+  <ol class="peque" start="4">
     <li class="fragment"><code>suma</code> es un <b>acumulador</b>: empieza en 0.</li>
     <li class="fragment">Un <code>for</code> con esa cantidad de vueltas: lee una línea, la convierte con <code>Integer.parseInt</code> y la añade a <code>suma</code> con <code>+=</code>.</li>
     <li class="fragment">Envía la suma al cliente.</li>
@@ -613,12 +625,20 @@ import java.net.Socket;
 --
 
 <!-- html -->
-  <h3>Solución: el cliente</h3>
-  {{codigo: SumaSocket/Cliente.java :: 9-23 @@ 2-4|6|7|9|10-12|14}}
+  <h3>Solución: el cliente (1)</h3>
+  {{codigo: SumaSocket/Cliente.java :: 9-15 @@ 2-4|6|7}}
   <ol class="peque">
     <li class="fragment">Se conecta al servidor y crea los canales.</li>
     <li class="fragment">Hace la pregunta.</li>
     <li class="fragment">Lee la respuesta y la convierte en número: cuántos números tiene que enviar.</li>
+  </ol>
+
+--
+
+<!-- html -->
+  <h3>Solución: el cliente (2)</h3>
+  {{codigo: SumaSocket/Cliente.java :: 17-23 @@ 1|2-4|6}}
+  <ol class="peque" start="4">
     <li class="fragment"><code>for</code> con esa cantidad de vueltas.</li>
     <li class="fragment">Genera un número entre 0 y 100, lo envía y lo muestra.</li>
     <li class="fragment">Lee la suma que le devuelve el servidor y la muestra.</li>
