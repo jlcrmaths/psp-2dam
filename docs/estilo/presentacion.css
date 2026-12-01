@@ -76,3 +76,13 @@ body.presentacion { background: var(--fondo); }
 .reveal .dos-cols pre { width: 100%; margin: 0; }
 .reveal .dos-cols pre code { font-size: .6em; }
 .reveal .escena-cs .dicho-cs { background: var(--caja-fondo); border: 2px solid var(--acento); border-radius: 14px; padding: .1em .6em; font-size: .6em; margin-top: .3em; }
+
+/* Servidor concurrente (unidad 2): un hilo por cliente y contador compartido */
+.reveal .escena-hilos { display: flex; align-items: center; justify-content: space-around; gap: .6em; margin: .6em 0; }
+.reveal .escena-hilos .col { display: flex; flex-direction: column; gap: .35em; align-items: center; min-width: 6em; }
+.reveal .escena-hilos .flechas { font-size: 2em; color: var(--acento); }
+.reveal .escena-hilos .caja-servidor { border: 3px solid var(--acento); border-radius: 14px; padding: .3em .7em; text-align: center; min-width: 11em; }
+.reveal .escena-hilos .hilo { background: var(--caja-fondo); border: 2px solid var(--acento); border-radius: 10px; padding: .05em .6em; font-size: .8em; margin-top: .3em; }
+.reveal .escena-hilos .recurso { border: 3px dashed var(--aviso-borde); background: var(--aviso-fondo); border-radius: 14px; padding: .3em .7em; text-align: center; }
+.reveal .contador { display: inline-grid; font-size: 1.6em; font-weight: bold; min-width: 1.5em; }
+.reveal .contador > span { grid-area: 1 / 1; text-align: center; }

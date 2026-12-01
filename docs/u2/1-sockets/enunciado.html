@@ -75,6 +75,35 @@
 </ol>
 </div>
 </section>
+<section class="ejercicio tarjeta" id="ej-3" data-ejercicio="ej-3">
+<h2>Ejercicio 3: suma de números por la red (proyecto <code>SumaSocket</code>)</h2>
+<p>Dos programas. El cliente pregunta cuántos números desea. El servidor le dice cuántos números quiere recibir (un número aleatorio). El cliente genera esa cantidad de números aleatorios entre 0 y 100 y se los envía. El servidor los va recibiendo, los suma y le devuelve el resultado al cliente. El cliente muestra por pantalla los números generados y la suma final que le ha pasado el servidor.</p>
+<p>Ejecuta los dos programas varias veces y comprueba a mano que la suma es correcta.</p>
+
+<div class="ayuda-botones" hidden><button type="button" data-nivel="0" aria-expanded="false">Pistas</button><button type="button" data-nivel="1" aria-expanded="false">Más ayuda</button><button type="button" data-nivel="2" aria-expanded="false">Paso a paso</button></div>
+<div class="ayuda" data-nivel="0"><h3>Pistas</h3><p>Aquí habla primero el cliente (la pregunta) y contesta el servidor. Después el cliente envía los números y el servidor escucha. Cada mensaje es una línea. El servidor decide cuántos números quiere recibir y se lo dice al cliente, así que el cliente tiene que leer esa respuesta antes de empezar a enviar. Lo que llega por la red es texto, no un número. El servidor lleva la suma mientras recibe: necesita una variable que empiece en 0 y vaya acumulando. Al final el servidor envía la suma y el cliente la lee.</p>
+</div>
+<div class="ayuda" data-nivel="1"><h3>Más ayuda</h3><p>En el servidor, <code>ServerSocket</code> en el puerto 12349, <code>accept()</code> y los dos canales de siempre. Lee la pregunta del cliente con <code>readLine()</code> (no hace falta guardarla). Genera la cantidad de números con <code>Math.random()</code>, por ejemplo entre 1 y 10, y envíala con <code>println()</code>. Declara <code>int suma = 0;</code> y haz un <code>for</code> con esa cantidad de vueltas: en cada una lee una línea con <code>readLine()</code>, conviértela con <code>Integer.parseInt</code> y súmala a <code>suma</code> con el operador <code>+=</code>. Al terminar el <code>for</code>, envía <code>suma</code> con <code>println()</code>. En el cliente, crea el <code>Socket</code> y los mismos dos canales. Envía la pregunta con <code>println()</code> y lee la respuesta con <code>readLine()</code>; conviértela con <code>Integer.parseInt</code> y guárdala en una variable <code>int</code>. Haz un <code>for</code> con esa cantidad de vueltas: en cada una genera un número entre 0 y 100 con <code>Math.random()</code>, envíalo con <code>println()</code> y muéstralo por pantalla. Al terminar el <code>for</code>, lee la suma con <code>readLine()</code> y muéstrala.</p>
+</div>
+<div class="ayuda" data-nivel="2"><h3>Paso a paso</h3><ol>
+<li>Crea el proyecto <code>SumaSocket</code> y el paquete <code>sumasocket</code>.</li>
+<li>Crea la clase <code>Servidor</code> con su <code>main</code>, declarado con <code>throws IOException</code>.</li>
+<li>En <code>Servidor</code>, crea el <code>ServerSocket</code> en el puerto 12349, muestra «Esperando conexión...» y llama a <code>accept()</code> para obtener el <code>Socket</code>.</li>
+<li>Crea <code>br</code> y <code>pw</code> (con autoFlush) a partir de ese socket.</li>
+<li>Lee con <code>br.readLine()</code> la pregunta del cliente. No hace falta guardarla en una variable.</li>
+<li>Declara <code>int repeticiones</code> y dale un valor aleatorio entre 1 y 10. Envíalo al cliente con <code>pw.println()</code>.</li>
+<li>Declara <code>int suma = 0;</code>.</li>
+<li>Haz un <code>for</code> de <code>repeticiones</code> vueltas. En cada una, lee una línea con <code>br.readLine()</code>, conviértela con <code>Integer.parseInt</code> y súmala a <code>suma</code> con <code>+=</code>.</li>
+<li>Después del <code>for</code>, envía <code>suma</code> al cliente con <code>pw.println()</code>.</li>
+<li>Crea la clase <code>Cliente</code> con su <code>main</code>, también con <code>throws IOException</code>.</li>
+<li>En <code>Cliente</code>, crea el <code>Socket</code> con <code>&quot;localhost&quot;</code> y 12349, y los mismos <code>br</code> y <code>pw</code>.</li>
+<li>Envía la pregunta con <code>pw.println()</code>. Lee la respuesta con <code>br.readLine()</code>, conviértela con <code>Integer.parseInt</code> y guárdala en <code>int repeticiones</code>.</li>
+<li>Haz un <code>for</code> de <code>repeticiones</code> vueltas. En cada una, genera un número entre 0 y 100, envíalo con <code>pw.println()</code> y muéstralo por pantalla.</li>
+<li>Después del <code>for</code>, lee la suma con <code>br.readLine()</code> y muéstrala con «La suma es: ».</li>
+<li>Ejecuta primero <code>Servidor</code> y después <code>Cliente</code>. Comprueba a mano que la suma de los números mostrados coincide.</li>
+</ol>
+</div>
+</section>
 
 </main>
 <script type="module" src="../../estilo/tema.js"></script>

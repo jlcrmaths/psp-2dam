@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apartado 2 – Servidor concurrente: un hilo por cliente</title>
+<link rel="stylesheet" href="../../estilo/tema.css">
+<script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('tema');if(t)document.documentElement.setAttribute('data-tema',t)}catch(e){}</script>
+</head>
+<body class="">
+<header class="cabecera">
+  <a class="marca" href="../../index.html">PSP · 2º DAM</a>
+  <nav><a href="../../glosario/index.html">Glosario</a><button id="tema" type="button" aria-label="Cambiar entre tema claro y oscuro">◐</button></nav>
+</header>
+<main class="contenido">
+<h1>Apartado 2 – Servidor concurrente: un hilo por cliente</h1>
+<p>En este apartado el servidor atiende a cada cliente en un hilo distinto. Cada ejemplo y cada ejercicio es un proyecto de NetBeans con varias clases, cada una en su fichero dentro del paquete del proyecto. Siempre aparecen <code>Servidor</code>, <code>HiloServidor</code> (la tarea que atiende a un cliente) y <code>Cliente</code>; algunos añaden más clases. Servidor y cliente son programas distintos que se ejecutan a la vez: se arranca primero el servidor y después los clientes. Usa el puerto 12349.</p>
+<h3>Ejemplo: atención al cliente (proyecto <code>ServidorMultiCliente</code>)</h3>
+<p>Una empresa tiene un servicio de atención al cliente por teléfono. Si hubiera una sola persona contestando, mientras habla con alguien los demás tendrían que esperar. Por eso hay una centralita que recibe las llamadas y asigna cada una a un agente. La centralita no se queda hablando: asigna la llamada y vuelve a esperar la siguiente.</p>
+<p>En el programa pasa lo mismo:</p>
+<ul>
+<li>La centralita es el <code>Servidor</code>. Espera conexiones y no atiende él mismo a nadie.</li>
+<li>Cada llamada que llega es un cliente que se conecta.</li>
+<li>Asignar la llamada a un agente es crear un hilo con un <code>HiloServidor</code> y arrancarlo.</li>
+<li>El registro de llamadas, que es uno solo y lo usan todos los agentes, es el <code>RecursoCompartido</code>.</li>
+</ul>
+<p>Cuando un cliente se conecta, su hilo apunta la llamada en el registro, le envía el saludo «Hola desde el servidor (4)» y cierra la conexión. El registro cuenta las llamadas y muestra en el servidor «Clientes atendidos:» seguido del número. Como todos los hilos usan el mismo contador, el método que lo suma es <code>synchronized</code>: solo apunta un agente cada vez.</p>
+<p>El <code>Cliente</code> se conecta, lee el saludo, lo muestra y termina.</p>
+<p>Para probarlo, ejecuta primero <code>Servidor</code> y después <code>Cliente</code> varias veces. Observa cómo sube el contador en la salida del servidor. El servidor no termina solo: deténlo con el botón de parar de NetBeans antes de ejecutar otro servidor, porque todos usan el mismo puerto.</p>
+
+<section class="ejercicio tarjeta" id="ej-1" data-ejercicio="ej-1">
+<h2>Ejercicio 1: cada llamada con su nombre (proyecto <code>ClientesConNombre</code>)</h2>
+<p>El servicio de atención al cliente funciona, pero en el registro no se sabe qué llamada se está atendiendo. Parte del ejemplo y modifícalo para que cada llamada tenga un nombre: «Cliente 1», «Cliente 2», «Cliente 3»...</p>
+<ul>
+<li>El servidor numera las llamadas según llegan y da ese nombre al hilo que atiende cada una.</li>
+<li>El saludo que recibe el cliente incluye el nombre: «Hola Cliente 1 desde el servidor».</li>
+<li>Antes de mostrar el contador, el registro indica a quién ha atendido: «Cliente 1 atendido».</li>
+</ul>
+<p>Ejecuta el cliente varias veces y comprueba que cada una recibe un saludo con un número distinto.</p>
+
+<div class="ayuda-botones" hidden><button type="button" data-nivel="0" aria-expanded="false">Pistas</button><button type="button" data-nivel="1" aria-expanded="false">Más ayuda</button><button type="button" data-nivel="2" aria-expanded="false">Paso a paso</button></div>
+<div class="ayuda" data-nivel="0"><h3>Pistas</h3><p>El nombre se le puede dar a un hilo en el momento de crearlo. Solo el servidor sabe cuántas llamadas han llegado, así que la numeración va en su bucle. Cualquier código puede preguntar cómo se llama el hilo que lo está ejecutando, sin necesidad de recibir el nombre como parámetro.</p>
+</div>
+<div class="ayuda" data-nivel="1"><h3>Más ayuda</h3><p>El constructor de <code>Thread</code> admite un segundo argumento de tipo <code>String</code>: el nombre del hilo. En <code>Servidor</code>, declara una variable <code>int i</code> que empiece en 1 antes del <code>while</code> y súmale 1 después de arrancar cada hilo. En <code>HiloServidor</code> y en <code>RecursoCompartido</code>, usa <code>Thread.currentThread().getName()</code>. El <code>Cliente</code> no cambia.</p>
+</div>
+<div class="ayuda" data-nivel="2"><h3>Paso a paso</h3><ol>
+<li>Crea el proyecto <code>ClientesConNombre</code>, el paquete <code>connombre</code> y copia las cuatro clases del ejemplo.</li>
+<li>En el <code>main</code> de <code>Servidor</code>, antes de todo, declara <code>int i = 1;</code>.</li>
+<li>Cambia la creación del hilo por <code>new Thread(new HiloServidor(socket, recurso), &quot;Cliente &quot; + i).start();</code>.</li>
+<li>Debajo, dentro del <code>while</code>, añade <code>i++;</code>.</li>
+<li>En <code>HiloServidor</code>, cambia el saludo por <code>&quot;Hola &quot; + Thread.currentThread().getName() + &quot; desde el servidor&quot;</code>.</li>
+<li>En el método <code>incrementarClientes()</code> de <code>RecursoCompartido</code>, antes de mostrar el contador, muestra <code>Thread.currentThread().getName() + &quot; atendido&quot;</code>.</li>
+<li>Ejecuta primero <code>Servidor</code> y después <code>Cliente</code> varias veces.</li>
+</ol>
+</div>
+</section>
+<section class="ejercicio tarjeta" id="ej-2" data-ejercicio="ej-2">
+<h2>Ejercicio 2: frase (des)motivadora (proyecto <code>FraseMotivadora</code>)</h2>
+<p>Aplicación cliente-servidor con hilos para manejar muchas conexiones a la vez, y un simulador que lanza varios clientes de forma concurrente. Tres programas principales:</p>
+<ul>
+<li><code>Servidor</code>: acepta clientes y atiende a cada uno en su propio hilo.</li>
+<li><code>Cliente</code>: se conecta al servidor, hace una solicitud y muestra la respuesta recibida.</li>
+<li><code>SimuladorClientes</code>: lanza varios clientes al mismo tiempo.</li>
+</ul>
+<p>El servidor guarda dos frases: una motivadora y otra desmotivadora. Cuando un cliente se conecta, el servidor le pregunta qué tipo de frase quiere y, cuando el cliente responde, le envía la frase correspondiente. El simulador pide al usuario cuántos clientes lanzar, los inicia de forma concurrente y espera a que todos terminen antes de volver a preguntar. Si el usuario escribe 0, el programa termina.</p>
+<p>¿Te ayudo con la frase desmotivadora? «No vas a aprobar el examen ni de broma».</p>
+<p>Ejecuta el simulador varias veces seguidas y comprueba que cada cliente recibe la frase del tipo que ha pedido.</p>
+
+<div class="ayuda-botones" hidden><button type="button" data-nivel="0" aria-expanded="false">Pistas</button><button type="button" data-nivel="1" aria-expanded="false">Más ayuda</button><button type="button" data-nivel="2" aria-expanded="false">Paso a paso</button></div>
+<div class="ayuda" data-nivel="0"><h3>Pistas</h3><p>Aquí el servidor habla primero (la pregunta) y el cliente contesta con su elección; después el servidor envía la frase. Cada mensaje es una línea. Cada cliente se atiende en un hilo del servidor: el <code>main</code> del servidor solo acepta clientes y lanza hilos. El cliente también es un hilo, para poder lanzar muchos desde el simulador. La elección viaja como texto y el servidor tiene que convertirla en número. Para decidir qué frase enviar según la elección, piensa en un <code>if</code> o en un <code>switch</code>. El simulador repite mientras el usuario no escriba 0, y espera con <code>join()</code> a que terminen todos los hilos de cada tanda.</p>
+</div>
+<div class="ayuda" data-nivel="1"><h3>Más ayuda</h3><p>En <code>Servidor</code>: <code>ServerSocket</code> en el puerto 12349 y un <code>while (true)</code> que hace <code>accept()</code> y lanza <code>new Thread(new HiloServidor(socket)).start()</code>. En <code>HiloServidor</code> (implementa <code>Runnable</code>): guarda el <code>Socket</code> que recibe en el constructor y guarda las dos frases en constantes. En <code>run()</code>, crea <code>br</code> y <code>pw</code>, envía la pregunta con <code>println()</code>, lee la elección con <code>readLine()</code>, conviértela con <code>Integer.parseInt</code> y envía la frase según su valor (por ejemplo, 0 para la motivadora y 1 para la desmotivadora). En <code>Cliente</code> (implementa <code>Runnable</code>): crea el <code>Socket</code> y los canales dentro de <code>run()</code>, lee la pregunta y muéstrala, elige 0 o 1 al azar con <code>new Random().nextInt(2)</code>, envíala con <code>println()</code>, lee la frase y muéstrala. En <code>SimuladorClientes</code>: un <code>do...while</code> que pregunta cuántos clientes lanzar con un <code>Scanner</code>, crea un array de hilos con un <code>Cliente</code> cada uno y un nombre propio, los arranca con <code>start()</code> y espera a todos con <code>join()</code>.</p>
+</div>
+<div class="ayuda" data-nivel="2"><h3>Paso a paso</h3><ol>
+<li>Crea el proyecto <code>FraseMotivadora</code> y el paquete <code>frases</code>.</li>
+<li>Crea la clase <code>HiloServidor</code> e indica que implementa <code>Runnable</code>. Declara el campo <code>Socket socket</code> y dos constantes de texto con la frase motivadora y la desmotivadora (la desmotivadora puede ser «No vas a aprobar el examen ni de broma»). Crea el constructor, que recibe el <code>Socket</code> y lo guarda.</li>
+<li>En <code>run()</code>, crea <code>br</code> y <code>pw</code> a partir del socket (con autoFlush) y envía con <code>pw.println()</code> la pregunta: «¿Qué tipo de frase deseas? (0 = motivadora, 1 = desmotivadora)».</li>
+<li>Lee la elección con <code>br.readLine()</code> y conviértela con <code>Integer.parseInt</code> en una variable <code>int eleccion</code>.</li>
+<li>Envía con <code>pw.println()</code> la frase motivadora si <code>eleccion</code> vale 0, la desmotivadora si vale 1 y «Opción no válida.» en otro caso.</li>
+<li>Rodea todo con un <code>try</code> y un <code>catch (IOException e)</code> que muestre el error por <code>System.err</code>.</li>
+<li>Crea la clase <code>Servidor</code> con su <code>main</code>. Abre un <code>ServerSocket</code> en el puerto 12349 y muestra «Servidor escuchando en el puerto 12349».</li>
+<li>Dentro de un <code>while (true)</code>, haz <code>accept()</code> para obtener el <code>Socket</code>, muestra «Cliente conectado.» y lanza <code>new Thread(new HiloServidor(socket)).start()</code>. Rodea todo con <code>try</code> y <code>catch (IOException e)</code>.</li>
+<li>Crea la clase <code>Cliente</code> e indica que implementa <code>Runnable</code>.</li>
+<li>En su <code>run()</code>, conéctate a <code>&quot;localhost&quot;</code> y 12349 y crea <code>br</code> y <code>pw</code>.</li>
+<li>Lee la pregunta con <code>br.readLine()</code> y muéstrala.</li>
+<li>Genera la elección con <code>new Random().nextInt(2)</code>. Muestra el nombre del hilo con <code>Thread.currentThread().getName()</code> y el tipo de frase que ha elegido.</li>
+<li>Envía la elección con <code>pw.println()</code>, lee la frase con <code>br.readLine()</code> y muéstrala.</li>
+<li>Crea la clase <code>SimuladorClientes</code> con su <code>main</code> y <code>throws InterruptedException</code>. Dentro de un <code>do...while</code>, pregunta con un <code>Scanner</code> cuántos clientes lanzar (0 para salir).</li>
+<li>Crea un array de hilos de ese tamaño. Con un <code>for</code>, crea cada hilo con <code>new Thread(new Cliente(), &quot;Cliente&quot; + número)</code> y arráncalo con <code>start()</code>.</li>
+<li>Con otro <code>for</code>, espera a todos con <code>join()</code> y muestra «Simulación de clientes terminada.». El <code>do...while</code> repite mientras el número de clientes no sea 0.</li>
+<li>Ejecuta primero <code>Servidor</code> y después <code>SimuladorClientes</code>. Lanza varias tandas de clientes y comprueba la salida de los dos.</li>
+</ol>
+</div>
+</section>
+<section class="ejercicio tarjeta" id="ej-3" data-ejercicio="ej-3">
+<h2>Ejercicio 3: farmacia (proyecto <code>Farmacia</code>)</h2>
+<p>Una farmacia, «FarmaciaViva», vende tres productos: paracetamol, ibuprofeno y vitamina C. Al abrir tiene 10 unidades de cada uno. Los clientes llegan a la vez por la red y todos compran en la misma farmacia, así que el stock tiene que ser siempre correcto aunque compren muchos a la vez.</p>
+<p>Programas:</p>
+<ul>
+<li><code>Servidor</code>: acepta clientes y atiende a cada uno en su propio hilo. Hay una sola farmacia para todos los clientes.</li>
+<li><code>Cliente</code>: elige un producto al azar y pide 1 o 2 unidades. Muestra qué ha pedido y la respuesta de la farmacia.</li>
+<li><code>SimuladorClientes</code>: menú que lanza el número de clientes que se pida, a la vez, y espera a que terminen. Con la opción 2 el programa termina.</li>
+</ul>
+<p>El servidor da la bienvenida, pregunta el producto y después cuántas unidades. Si hay stock suficiente, descuenta las unidades y confirma la compra. Si no hay, avisa del stock que queda. Si el producto no existe, dice «Producto no encontrado.». Después de cada compra, el servidor muestra el stock de los tres productos.</p>
+<p>Lanza clientes hasta que se agote algún producto y comprueba que ninguno vende unidades que no existen.</p>
+
+<div class="ayuda-botones" hidden><button type="button" data-nivel="0" aria-expanded="false">Pistas</button><button type="button" data-nivel="1" aria-expanded="false">Más ayuda</button><button type="button" data-nivel="2" aria-expanded="false">Paso a paso</button></div>
+<div class="ayuda" data-nivel="0"><h3>Pistas</h3><p>Aquí el servidor habla primero (bienvenida y pregunta del producto), el cliente contesta, el servidor pregunta las unidades, el cliente contesta y el servidor envía el resultado. Hay cinco mensajes y cada uno es una línea. La farmacia es un objeto que crea el <code>main</code> del servidor una sola vez y se pasa a cada hilo. Si dos hilos compraran a la vez, podrían leer el mismo stock y vender de más: la compra debe hacerse de uno en uno. Para actuar según el producto, piensa en un <code>switch</code> con una rama por producto. El cliente lee y no muestra el saludo y la pregunta, porque solo le interesa contestar.</p>
+</div>
+<div class="ayuda" data-nivel="1"><h3>Más ayuda</h3><p>En <code>Farmacia</code>: tres campos <code>int</code> con el stock (10 cada uno) y un método <code>procesarCompra(String producto, int cantidad)</code> declarado con <code>synchronized</code> que devuelve un <code>String</code>. Dentro, un <code>switch</code> sobre el producto; en cada <code>case</code>, un <code>if</code> que comprueba si el stock es mayor o igual que la cantidad, y entonces resta y devuelve la confirmación, y si no, devuelve el aviso con el stock disponible; el <code>default</code> devuelve «Producto no encontrado.». Al final, muestra el stock y devuelve el resultado. En <code>Servidor</code>: crea una <code>Farmacia</code> antes del <code>while (true)</code> y pásala al constructor de <code>HiloServidor</code> junto con el <code>Socket</code>. En <code>HiloServidor</code> (implementa <code>Runnable</code>): guarda el <code>Socket</code> y la <code>Farmacia</code>, y en <code>run()</code> usa <code>println()</code> y <code>readLine()</code>, convierte las unidades con <code>Integer.parseInt</code> y llama a <code>procesarCompra</code>. En <code>Cliente</code> (implementa <code>Runnable</code>): un método auxiliar que elige un producto de un array con <code>Math.random()</code>, y las unidades con <code>(int) (Math.random() * 2) + 1</code>. En <code>SimuladorClientes</code>: un menú con <code>Scanner</code> y <code>switch</code>, una lista de hilos con nombres <code>Cliente1</code>, <code>Cliente2</code>..., <code>start()</code> para lanzarlos y <code>join()</code> para esperarlos.</p>
+</div>
+<div class="ayuda" data-nivel="2"><h3>Paso a paso</h3><ol>
+<li>Crea el proyecto <code>Farmacia</code> y el paquete <code>farmacia</code>.</li>
+<li>Crea la clase <code>Farmacia</code> con tres campos <code>int</code> privados (<code>paracetamol</code>, <code>ibuprofeno</code> y <code>vitaminaC</code>), cada uno con valor 10.</li>
+<li>Añade el método <code>procesarCompra(String producto, int cantidad)</code>, que devuelve un <code>String</code> y lleva la palabra <code>synchronized</code>. Declara dentro <code>String resultado</code>.</li>
+<li>Escribe un <code>switch (producto)</code> con un <code>case</code> por producto: <code>&quot;paracetamol&quot;</code>, <code>&quot;ibuprofeno&quot;</code> y <code>&quot;vitaminaC&quot;</code>.</li>
+<li>En cada <code>case</code>, comprueba con un <code>if</code> que el stock es mayor o igual que <code>cantidad</code>. Si lo es, resta la cantidad y guarda en <code>resultado</code> «Compra exitosa de ... unidad(es) de ...». Si no, guarda «Stock insuficiente de ... Stock disponible: ...». No olvides el <code>break</code>.</li>
+<li>Añade el <code>default</code> con «Producto no encontrado.».</li>
+<li>Después del <code>switch</code>, muestra el stock de los tres productos con <code>System.out.println</code> y devuelve <code>resultado</code>.</li>
+<li>Crea la clase <code>HiloServidor</code> (implementa <code>Runnable</code>) con los campos <code>Socket socket</code> y <code>Farmacia farmacia</code>, y un constructor que recibe los dos.</li>
+<li>En <code>run()</code>, abre el socket y los canales <code>br</code> y <code>pw</code> en un <code>try</code> con recursos. Envía la bienvenida preguntando por el producto y lee la respuesta.</li>
+<li>Envía «¿Cuántas unidades desea?», lee la respuesta y conviértela con <code>Integer.parseInt</code>.</li>
+<li>Llama a <code>farmacia.procesarCompra(producto, cantidad)</code> y envía el resultado con <code>pw.println()</code>. Añade el <code>catch (IOException e)</code>.</li>
+<li>Crea la clase <code>Servidor</code> con su <code>main</code>: abre un <code>ServerSocket</code> en el puerto 12349 y crea una sola <code>Farmacia</code>.</li>
+<li>En un <code>while (true)</code>, haz <code>accept()</code> y lanza <code>new Thread(new HiloServidor(socket, farmacia)).start()</code>.</li>
+<li>Crea la clase <code>Cliente</code> (implementa <code>Runnable</code>). En <code>run()</code>, conéctate a <code>&quot;localhost&quot;</code> y 12349 y crea <code>br</code> y <code>pw</code>.</li>
+<li>Lee el saludo del servidor sin mostrarlo. Elige un producto al azar con un método <code>elegirProductoAleatorio()</code> y envíalo.</li>
+<li>Lee la pregunta de las unidades sin mostrarla. Genera 1 o 2 unidades con <code>Math.random()</code>, muestra el nombre del hilo, el producto y la cantidad, y envía la cantidad.</li>
+<li>Lee la respuesta y muéstrala junto con el nombre del hilo.</li>
+<li>Crea <code>SimuladorClientes</code> con un menú: 1 para simular clientes y 2 para terminar. En la opción 1 pregunta cuántos clientes, crea los hilos con nombre «Cliente» más número, arráncalos y después espera a todos con <code>join()</code>.</li>
+<li>Ejecuta primero <code>Servidor</code> y después <code>SimuladorClientes</code>. Lanza varias tandas hasta que se agote algún producto y comprueba el stock en la salida del servidor.</li>
+</ol>
+</div>
+</section>
+<section class="ejercicio tarjeta" id="ej-4" data-ejercicio="ej-4">
+<h2>Ejercicio 4: Pollos Hermanos (proyecto <code>PollosHermanos</code>)</h2>
+<p>El asador «Pollos Hermanos» recibe encargos por la red. Al abrir tiene 100 pollos asados y 100 raciones de patatas fritas. Muchos clientes encargan a la vez y todos compran en el mismo asador, así que las existencias tienen que ser siempre correctas.</p>
+<p>Programas:</p>
+<ul>
+<li><code>Servidor</code>: acepta clientes y atiende a cada uno en su propio hilo. Hay un solo asador para todos.</li>
+<li><code>Cliente</code>: envía su nombre y encarga de 1 a 3 pollos y de 0 a 4 patatas, al azar. Muestra lo que ha encargado.</li>
+<li><code>SimuladorClientes</code>: menú que lanza el número de clientes que se pida, a la vez, y espera a que terminen. Con la opción 2 el programa termina.</li>
+</ul>
+<p>El servidor recibe el nombre, pregunta cuántos pollos, después cuántas patatas y al final se despide.</p>
+<p>Reglas del asador:</p>
+<ul>
+<li>Si no quedan pollos suficientes, se rechaza todo el encargo y se informa de que no ha sido posible.</li>
+<li>Si hay pollos pero no hay patatas suficientes, se sirven las patatas que queden.</li>
+<li>Si no queda ninguna patata, se avisa y se sirven solo los pollos.</li>
+<li>Las existencias nunca bajan de 0.</li>
+</ul>
+<p>De cada encargo, el servidor muestra qué cliente es, los pollos y patatas que ha pedido, lo que se le entrega y, después, los pollos y las patatas que quedan.</p>
+<p>Lanza clientes hasta que se agoten los pollos o las patatas y comprueba las cuentas.</p>
+<h3>Ampliación: alioli de regalo</h3>
+<p>Cuando ya funcione, haz una copia del proyecto y añade una promoción:</p>
+<ul>
+<li>Quien encargue 3 pollos, y se le puedan servir, se lleva un alioli de regalo.</li>
+<li>El servidor se lo comunica al cliente al darle las gracias.</li>
+<li>Al terminar el programa, <code>SimuladorClientes</code> muestra cuántos aliolis han recibido entre todos los clientes.</li>
+</ul>
+<p>El total tiene que ser correcto aunque haya muchos clientes a la vez.</p>
+
+<div class="ayuda-botones" hidden><button type="button" data-nivel="0" aria-expanded="false">Pistas</button><button type="button" data-nivel="1" aria-expanded="false">Más ayuda</button><button type="button" data-nivel="2" aria-expanded="false">Paso a paso</button></div>
+<div class="ayuda" data-nivel="0"><h3>Pistas</h3><p>El cliente habla primero (su nombre). Después el servidor pregunta y el cliente contesta dos veces, y el servidor cierra con las gracias. El asador es un objeto que crea el <code>main</code> del servidor una sola vez y se pasa a cada hilo. La reserva tiene que hacerse de uno en uno. Hay dos existencias distintas: primero decide si hay pollos y solo entonces mira las patatas. Para las patatas, puedes restar primero y mirar después si el resultado ha quedado por debajo de cero.</p>
+</div>
+<div class="ayuda" data-nivel="1"><h3>Más ayuda</h3><p>En <code>Asador</code>: dos campos <code>int</code> que empiezan en 100 y un método <code>reserva(int pollos, int patatas, String nombreCliente)</code> declarado con <code>synchronized</code>. Dentro, un <code>if</code> para los pollos y, dentro de él, otro para las patatas. Si al restar las patatas el campo queda negativo, la suma de lo pedido y ese número negativo es lo que quedaba; después pon el campo a 0. En <code>HiloServidor</code> (implementa <code>Runnable</code>): guarda el <code>Socket</code> y el <code>Asador</code>, lee el nombre con <code>readLine()</code>, pregunta con <code>println()</code> y convierte las respuestas con <code>Integer.parseInt</code>. En <code>Cliente</code> (implementa <code>Runnable</code>): el nombre llega por el constructor y las cantidades salen de <code>new Random().nextInt()</code>. En <code>SimuladorClientes</code>: un menú con <code>Scanner</code> y <code>switch</code> y una lista de hilos que se esperan con <code>join()</code> y se vacía al final de cada vuelta.</p>
+</div>
+<div class="ayuda" data-nivel="2"><h3>Paso a paso</h3><ol>
+<li>Crea el proyecto <code>PollosHermanos</code> y el paquete <code>polloshermanos</code>.</li>
+<li>Crea la clase <code>Asador</code> con dos campos <code>int</code> privados, <code>pollosAsados</code> y <code>patatasFritas</code>, los dos con valor 100.</li>
+<li>Añade el método <code>reserva</code>, con la palabra <code>synchronized</code>, que recibe los pollos, las patatas y el nombre del cliente y no devuelve nada.</li>
+<li>Si los pollos pedidos son menos o iguales que los que hay, réstalos. Si no, muestra que lo sientes y que no quedan tantos pollos.</li>
+<li>Dentro del primer caso, si quedan patatas o el cliente no ha pedido ninguna, resta las patatas. Si no, muestra que no quedan patatas.</li>
+<li>Si después de restar el campo es negativo, muestra cuántas patatas se han servido de verdad y pon el campo a 0. Si no es negativo, muestra el encargo completo.</li>
+<li>Al final del método, muestra los pollos y las patatas que quedan.</li>
+<li>Crea la clase <code>HiloServidor</code> (implementa <code>Runnable</code>) con los campos del socket y del asador, y su constructor.</li>
+<li>En <code>run()</code>, abre el socket y los canales en un <code>try</code> con recursos y lee el nombre del cliente.</li>
+<li>Pregunta los pollos, lee y convierte. Haz lo mismo con las patatas.</li>
+<li>Llama a <code>reserva</code>, envía las gracias y añade el <code>catch</code>.</li>
+<li>Crea la clase <code>Servidor</code>: abre el <code>ServerSocket</code> en el puerto 12349, crea un solo <code>Asador</code> y, en un <code>while (true)</code>, acepta y lanza un hilo.</li>
+<li>Crea la clase <code>Cliente</code> (implementa <code>Runnable</code>) con un campo para el nombre y su constructor.</li>
+<li>En <code>run()</code>, conéctate, envía el nombre, lee la pregunta, envía los pollos (1 a 3), lee la otra pregunta y envía las patatas (0 a 4).</li>
+<li>Muestra lo encargado y lee las gracias.</li>
+<li>Crea <code>SimuladorClientes</code> con el menú. En la opción 1 crea los hilos, arráncalos y espera a todos.</li>
+<li>Ejecuta primero <code>Servidor</code> y después <code>SimuladorClientes</code>. Lanza tandas grandes hasta agotar existencias.</li>
+</ol>
+</div>
+</section>
+<section class="ejercicio tarjeta" id="ej-5" data-ejercicio="ej-5">
+<h2>Ejercicio 5: restaurante exclusivo (proyecto <code>Restaurante</code>)</h2>
+<p>El restaurante «Exclusivo 25» admite como máximo 25 comensales por día. Solo abre los sábados y los domingos al mediodía, y recibe las reservas por la red.</p>
+<p>Programas, como mínimo:</p>
+<ul>
+<li><code>Servidor</code>: gestiona las reservas. Cada cliente tiene un hilo que procesa la suya.</li>
+<li><code>Cliente</code>: elige al azar el día (1 = sábado, 2 = domingo) y de 2 a 6 comensales. No muestra esos números según los genera; después muestra su nombre y para qué día y cuántos comensales pide mesa. Espera a saber el resultado y termina.</li>
+<li><code>SimuladorClientes</code>: menú con dos opciones: 1, lanzar a la vez los clientes que se pidan; 2, terminar. El menú vuelve cuando todos los clientes han terminado.</li>
+</ul>
+<p>El servidor pregunta para qué día se quiere reservar y para cuántos comensales. Comprueba de forma sincronizada si hay plazas.</p>
+<p>El servidor muestra qué cliente reserva, para qué día, cuántos comensales y las plazas que quedan en los dos días. Si no hay plazas suficientes, indica que no ha sido posible la reserva de ese cliente, para ese día y esos comensales.</p>
+
+<div class="ayuda-botones" hidden><button type="button" data-nivel="0" aria-expanded="false">Pistas</button><button type="button" data-nivel="1" aria-expanded="false">Más ayuda</button><button type="button" data-nivel="2" aria-expanded="false">Paso a paso</button></div>
+<div class="ayuda" data-nivel="0"><h3>Pistas</h3><p>Se parece a Pollos Hermanos: el cliente envía primero su nombre y después contesta a dos preguntas. El restaurante es un solo objeto que comparten todos los hilos. Cada día tiene sus propias plazas. Aquí no se sirve una parte: o caben todos o no hay reserva. El hilo del servidor necesita saber si la reserva ha salido bien para contestar una cosa u otra.</p>
+</div>
+<div class="ayuda" data-nivel="1"><h3>Más ayuda</h3><p>En <code>Restaurante</code>: dos campos <code>int</code> que empiezan en 25 y un método <code>synchronized</code> que recibe el día, los comensales y el nombre y devuelve un <code>boolean</code>. Antes de restar, comprueba el día y las plazas a la vez en la misma condición. En <code>HiloServidor</code>: usa lo que devuelve ese método en un <code>if</code> para elegir la respuesta. En <code>Cliente</code>: el día sale de <code>new Random().nextInt(2) + 1</code>; para los comensales, piensa qué número hay que sumar para que el mínimo sea 2.</p>
+</div>
+<div class="ayuda" data-nivel="2"><h3>Paso a paso</h3><ol>
+<li>Crea el proyecto <code>Restaurante</code> y el paquete <code>restaurante</code>.</li>
+<li>Crea la clase <code>Restaurante</code> con las plazas del sábado y del domingo, las dos a 25.</li>
+<li>Añade el método <code>reservar</code>, con <code>synchronized</code>, que devuelve un <code>boolean</code>. Empieza con una variable a <code>false</code>.</li>
+<li>Si el día es 1 y hay plazas suficientes el sábado, resta y cambia la variable a <code>true</code>. Haz lo mismo con el día 2 y el domingo.</li>
+<li>En cualquier otro caso, muestra que no hay plazas, con el nombre, el día y los comensales.</li>
+<li>Muestra las plazas que quedan en los dos días y devuelve la variable.</li>
+<li>Crea <code>HiloServidor</code> (implementa <code>Runnable</code>): lee el nombre, pregunta el día y los comensales, llama a <code>reservar</code> y responde según el resultado.</li>
+<li>Crea <code>Servidor</code>: puerto 12349, un solo <code>Restaurante</code> y un hilo por cliente.</li>
+<li>Crea <code>Cliente</code> (implementa <code>Runnable</code>): envía el nombre, contesta las dos preguntas, muestra lo que pide y lee la respuesta.</li>
+<li>Crea <code>SimuladorClientes</code> con el menú y espera a los hilos con <code>join()</code>.</li>
+<li>Ejecuta primero <code>Servidor</code> y después <code>SimuladorClientes</code>. Lanza clientes hasta que se llene algún día.</li>
+</ol>
+</div>
+</section>
+
+</main>
+<script type="module" src="../../estilo/tema.js"></script>
+<script type="module" src="../../estilo/ayudas.js"></script>
+</body>
+</html>
