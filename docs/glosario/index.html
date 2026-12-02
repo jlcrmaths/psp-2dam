@@ -41,6 +41,18 @@
 </dd>
 </dl>
 </article>
+<article class="ficha tarjeta" data-nombre="(int)">
+<h2><code>(int)</code></h2>
+<dl>
+<dt>Qué es</dt><dd><p>Conversión de tipo. Escrito delante de un valor decimal, lo convierte en entero (int) y descarta los decimales, sin redondear.</p>
+</dd>
+<dt>Para qué sirve</dt><dd><p>Conseguir un número entero al azar a partir de <code>Math.random()</code>. El paréntesis de la multiplicación es necesario: <code>(int) (Math.random() * 5)</code> da de 0 a 4, pero <code>(int) (Math.random()) * 5</code> da siempre 0.</p>
+</dd>
+<dt>Ejemplo mínimo</dt><dd><pre><code class="language-java">int segundos = (int) (Math.random() * 5) + 1;   // de 1 a 5
+</code></pre>
+</dd>
+</dl>
+</article>
 <article class="ficha tarjeta" data-nombre="% (resto)">
 <h2><code>% (resto)</code></h2>
 <dl>
@@ -225,6 +237,21 @@ cuenta = temp + 1;
 <dt>Ejemplo mínimo</dt><dd><pre><code class="language-java">public HiloSuma(int[] numeros) {
     this.numeros = numeros;
 }
+</code></pre>
+</dd>
+</dl>
+</article>
+<article class="ficha tarjeta" data-nombre="currentTimeMillis() de System">
+<h2><code>currentTimeMillis() de System</code></h2>
+<dl>
+<dt>Qué es</dt><dd><p>Método de la clase <code>System</code> que devuelve la hora actual en milisegundos, como un <code>long</code>.</p>
+</dd>
+<dt>Para qué sirve</dt><dd><p>Medir cuánto tiempo pasa entre dos puntos del programa: se guarda la hora al empezar, otra al terminar y se restan. Dividiendo entre 1000 se obtienen segundos.</p>
+</dd>
+<dt>Ejemplo mínimo</dt><dd><pre><code class="language-java">long inicio = System.currentTimeMillis();
+// ... lo que se quiere medir ...
+long fin = System.currentTimeMillis();
+int segundos = (int) ((fin - inicio) / 1000);
 </code></pre>
 </dd>
 </dl>
@@ -606,6 +633,18 @@ hilos.add(new Thread(new Cliente(lavanderia)));
 <dt>Ejemplo mínimo</dt><dd><pre><code class="language-java">cerrojo.lock();
 // trabaja con el recurso
 cerrojo.unlock();
+</code></pre>
+</dd>
+</dl>
+</article>
+<article class="ficha tarjeta" data-nombre="long">
+<h2><code>long</code></h2>
+<dl>
+<dt>Qué es</dt><dd><p>Tipo de dato para números enteros más grandes que <code>int</code>. Un <code>int</code> llega a unos 2 000 millones; un <code>long</code>, a más de 9 trillones.</p>
+</dd>
+<dt>Para qué sirve</dt><dd><p>Guardar números que no caben en un <code>int</code>, como la hora actual en milisegundos que devuelve <code>System.currentTimeMillis()</code>.</p>
+</dd>
+<dt>Ejemplo mínimo</dt><dd><pre><code class="language-java">long inicio = System.currentTimeMillis();
 </code></pre>
 </dd>
 </dl>
