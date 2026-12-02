@@ -312,6 +312,58 @@ const TEMAS = [
 let TEMA = TEMAS[0];
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
 const BUILD = {
+  llamadas:p => ({
+    titulo:'U2 · Llamadas: ' + p.clientes + ' cliente' + (p.clientes === 1 ? '' : 's') + ' y un total compartido',
+    clase:'RecursoCompartido', recurso:'RecursoCompartido', icono:'🕒', max:p.clientes * p.maxSeg,
+    vars:{total:0}, consts:{},
+    fields:['private int total = 0;   // segundos hablados entre todos los clientes', ''],
+    methods:[{name:'sumar', ret:'void', params:'int segundos'}],
+    ops:[
+      /* «total = total + segundos;» son dos pasos: leer total y, después, escribir el resultado */
+      {g:'Datos', key:'suma', label:'total = total + segundos;', anim:{emoji:'🕒', hold:'none'},
+       paso1:(S, a) => { a.tmp = S.v.total; return 'lee total → ' + a.tmp + ' (todavía no ha escrito)'; },
+       fx:(S, a) => {
+         const perdido = S.v.total !== a.tmp;
+         S.v.total = a.tmp + (a.seg || 0);
+         S.esperado = (S.esperado || 0) + (a.seg || 0); S.nsum = (S.nsum || 0) + 1; S.entradas.push(a.n);
+         if (perdido) S.pend = '¡se pierde tiempo! Otro cliente había sumado mientras ' + a.n + ' leía el total';
+         return 'escribe total = ' + a.tmp + ' + ' + (a.seg || 0) + ' → ' + S.v.total; }},
+      {g:'Datos', key:'pisa', label:'total = segundos;', fx:(S, a) => { S.v.total = a.seg || 0; return 'total = ' + S.v.total + ' (¡borra lo que habían sumado los demás!)'; }},
+      {g:'Datos', key:'uno', label:'total++;', fx:S => { S.v.total++; return 'total++ → ' + S.v.total; }}
+    ],
+    groups:[{t:'c', n:p.clientes, name:'Cliente', emoji:'☎️', extra:a => a.seg ? ' · habla ' + a.seg + ' s' + (a.done ? ' · ya sumado' : '') : '',
+             proc:a => runHilo(a, 'HiloServidor')}],
+    hiloObj:'recurso',
+    hilos:[{k:'HiloServidor', n:'HiloServidor.run()', ops:['sorteo', 'hablar', 'sumarCall']}],
+    hiloOps:[
+      {key:'sorteo', label:'int segundos = (int) (Math.random() * ' + p.maxSeg + ') + 1;', local:true, decl:'segundos',
+       run:a => { a.seg = randInt(1, p.maxSeg); log(a.n + ': le tocan ' + a.seg + ' segundo' + (a.seg === 1 ? '' : 's') + ' de conversación'); }},
+      {key:'hablar', label:'Thread.sleep(segundos * 1000);', needs:'segundos', needsTxt:'int segundos = (int) (Math.random() * ' + p.maxSeg + ') + 1;',
+       gen:function*(a){
+         a.say = {t:'🗣 hablo ' + (a.seg || 0) + ' s', k:S.ticks};
+         log(a.n + ': habla ' + (a.seg || 0) + ' segundo' + (a.seg === 1 ? '' : 's'));
+         yield* sleepTicks(a, (a.seg || 0) * 2);
+       }},
+      {key:'sumarCall', label:'recurso.sumar(segundos);', m:'sumar', needs:'segundos', needsTxt:'int segundos = (int) (Math.random() * ' + p.maxSeg + ') + 1;'}
+    ],
+    onCall:(a, nm) => { if (nm === 'sumar') a.done++; },
+    filled:S => Math.max(0, S.v.total),
+    anomaly:S => { const m = S.pend; S.pend = null; return m; },
+    stats:S => {
+      const hab = agents.reduce((t, x) => t + (x.seg || 0), 0), mal = S.v.total !== (S.esperado || 0);
+      return 'Total: <span class="' + (mal ? 'bad' : '') + '">' + S.v.total + ' s</span> · Debería ser: ' + (S.esperado || 0) + ' s · Han sumado: ' + (S.nsum || 0) + ' / ' + p.clientes + ' · Han hablado en total: ' + hab + ' s';
+    },
+    ok:S => !S.anomalia && (S.nsum || 0) === p.clientes && S.v.total === S.esperado && S.v.total === agents.reduce((t, x) => t + (x.seg || 0), 0),
+    okMsg:S => '✔ Termina bien. Total: ' + S.v.total + ' s, la suma de lo que habló cada cliente',
+    summary:S => 'total ' + S.v.total + ' s, y los clientes hablaron ' + agents.reduce((t, x) => t + (x.seg || 0), 0) + ' s (han sumado ' + (S.nsum || 0) + ' de ' + p.clientes + ')',
+    mainLines:['public static void main(String[] args) throws Exception {', '    RecursoCompartido recurso = new RecursoCompartido();', '    Thread[] clientes = new Thread[' + p.clientes + '];', '', '    for (int i = 0; i < ' + p.clientes + '; i++) {', '        clientes[i] = new Thread(new HiloServidor(recurso), "Cliente " + (i + 1));', '        clientes[i].start();', '    }', '    for (Thread c : clientes) {', '        c.join();', '    }', '}'],
+    hiloLines:['// HiloServidor.run(): saluda, sortea los segundos, habla, se despide y suma su tiempo'],
+    solution:() => ({
+      m:{sumar:{mod:'synchronized', body:[st('suma')]}},
+      principal:{body:[]},
+      h:{HiloServidor:{body:[mk('stmt', {op:'soutName', text:' dice: hola, tengo una consulta'}), st('sorteo'), st('hablar'), mk('stmt', {op:'soutName', text:' dice: gracias, adiós'}), st('sumarCall')]}}
+    })
+  }),
   cocina:p => ({
     titulo:'Cocina: ' + p.cocineros + ' cocineros y ' + p.cuchillos + ' cuchillos',
     clase:'Cocina', recurso:'Cuchillos', icono:'🔪', max:p.cuchillos,
@@ -909,6 +961,12 @@ const BUILD = {
 };
 /* enunciado de cada problema (depende de los contadores) */
 const ENUN = {
+  llamadas:p => '<p>Un servicio de atención al cliente: <b>' + p.clientes + ' cliente' + (p.clientes === 1 ? '' : 's') + '</b> llaman a la vez y cada llamada la atiende un hilo («Cliente 1», «Cliente 2»…). Cada conversación dura entre 1 y <b>' + p.maxSeg + ' segundos</b>, al azar.</p>' +
+    '<ul><li>El hilo saluda, sortea cuántos segundos va a hablar, habla durante ese tiempo y se despide. El saludo y la despedida se escriben con el nombre del hilo, para que se oiga la conversación.</li>' +
+    '<li>Cuando termina, suma su tiempo al <b>total</b> del <code>RecursoCompartido</code>: un solo objeto que usan todos los clientes.</li>' +
+    '<li>Al final el total tiene que ser la suma de lo que habló cada cliente, <b>en todas las ejecuciones</b>. Compáralo con «Debería ser».</li>' +
+    '<li>Fíjate en que <code>total = total + segundos;</code> son <b>dos pasos</b>: leer el total y escribir el resultado. En medio, otro cliente puede haber sumado lo suyo.</li>' +
+    '<li>El hilo también lo escribes tú, en la pestaña <code>HiloServidor.run()</code>.</li></ul>',
   stream:p => '<p>Una sala de stream con <b>' + p.jugadores + ' jugador' + (p.jugadores === 1 ? '' : 'es') + '</b> y <b>' + p.espectadores + ' espectador' + (p.espectadores === 1 ? '' : 'es') + '</b>, todos hilos.</p>' +
     '<ul><li><b>Jugadores:</b> solo puede haber uno en directo. Si hay otro jugador o aún quedan espectadores dentro, esperan su turno. Juegan ' + p.sleepJ + ' ms.</li>' +
     '<li><b>Espectadores:</b> entran todos los que quieran, pero <b>solo si hay un jugador en directo</b>. Si no, esperan.</li>' +
@@ -989,6 +1047,9 @@ const ENUN = {
 
 /* pistas por niveles, de menos a más ayuda */
 const HINTS = {
+  llamadas:['Dos clientes terminan a la vez y los dos leen el mismo total, por ejemplo 7. ¿Qué escribe cada uno? ¿Cuánto vale el total al final y cuánto debería valer? ¿Qué palabra hace que solo uno a la vez esté dentro del método?',
+    'sumar() lleva synchronized y una sola línea: total = total + segundos;. En run(): un saludo, el sorteo de los segundos, el sleep que dura esa conversación, una despedida y la llamada a recurso.sumar(segundos);.',
+    ['Escribe synchronized en el modificador de sumar().', 'Dentro de sumar(), pon total = total + segundos;', 'En HiloServidor.run(), empieza con un println con el nombre del hilo para saludar.', 'Después, sortea los segundos: int segundos = (int) (Math.random() * 5) + 1;', 'Después, Thread.sleep(segundos * 1000); es la conversación.', 'Después, otro println para despedirse.', 'Por último, recurso.sumar(segundos); suma el tiempo al total.', 'Ejecuta varias veces: el total siempre coincide con «Debería ser».']],
   stream:['Jugadores y espectadores esperan cosas distintas sobre el mismo objeto. ¿Qué espera cada uno? ¿Quién tiene que avisar cuando el jugador empieza, cuando termina y cuando sale el último espectador? ¿Y qué pasa con los espectadores que esperan cuando ya no habrá más partidas?',
     'La sala guarda si hay un jugador en directo, cuántos espectadores hay dentro y si está cerrada. entraJugador() espera mientras haya alguien en directo o espectadores dentro; si la sala está cerrada devuelve false; si no, marca enDirecto, avisa con notifyAll() y devuelve true. saleJugador() desmarca enDirecto y avisa. entraEspectador() espera mientras no haya nadie en directo y la sala no esté cerrada; si no hay nadie en directo devuelve false; si no, suma un espectador y devuelve true. saleEspectador() espera mientras haya alguien en directo, resta uno y, si era el último, avisa. cerrarSala() marca la sala cerrada y avisa. Todos llevan synchronized.',
     ['Escribe synchronized en los cinco métodos.', 'entraJugador(): while (enDirecto || espectadores > 0) wait(); después if (cerrada) return false;', 'Después, enDirecto = true; notifyAll(); y return true;', 'saleJugador(): enDirecto = false; notifyAll();', 'entraEspectador(): while (!enDirecto && !cerrada) wait(); después if (!enDirecto) return false;', 'Después, espectadores++; y return true;', 'saleEspectador(): while (enDirecto) wait(); espectadores--; y if (espectadores == 0) notifyAll();', 'cerrarSala(): cerrada = true; notifyAll();', 'En Principal, después del join de los jugadores, sala.cerrarSala();', 'Jugador.run(): if (sala.entraJugador()) { sleep; sala.saleJugador(); }', 'Espectador.run(): sleep; if (sala.entraEspectador()) { sala.saleEspectador(); }']],
@@ -1035,9 +1096,10 @@ const pistasHTML = id => {
     '<details><summary>Pista 3 · paso a paso</summary>' + pasos + '</details></div>';
 };
 const enunHTML = id => ENUN[id](cfg[id]) + pistasHTML(id);
-const ORDER = ['cocina', 'parking', 'bicis', 'pintor', 'pintor2', 'lectores', 'varios', 'ficherolr', 'semaforo', 'inanicion', 'fabrica', 'stream', 'tema'];
+const ORDER = ['llamadas', 'cocina', 'parking', 'bicis', 'pintor', 'pintor2', 'lectores', 'varios', 'ficherolr', 'semaforo', 'inanicion', 'fabrica', 'stream', 'tema'];
 const MENU = ORDER.filter(k => k !== 'tema');   /* «tema» solo se usa desde Ponte a prueba */
 const PARAMS = {
+  llamadas:[{k:'clientes', label:'Clientes', min:1, max:6, def:4}, {k:'maxSeg', label:'Segundos máximos por conversación', min:2, max:6, def:5}],
   cocina:[{k:'cocineros', label:'Cocineros', min:1, max:12, def:9}, {k:'cuchillos', label:'Cuchillos', min:1, max:6, def:2}, {k:'sleep', label:'sleep', unit:' ms', step:100, min:0, max:5000, def:3000}],
   parking:[{k:'coches', label:'Coches', min:1, max:12, def:8}, {k:'plazas', label:'Plazas', min:1, max:6, def:3}, {k:'sleep', label:'sleep', unit:' ms', step:100, min:0, max:5000, def:2000}],
   bicis:[{k:'mecanicos', label:'Mecánicos', min:1, max:5, def:3}, {k:'clientes', label:'Clientes', min:1, max:5, def:2}, {k:'capacidad', label:'Capacidad del estante', min:1, max:6, def:3}, {k:'sleepM', label:'sleep mecánico', inline:true, min:0, max:5000, def:700}, {k:'sleepC', label:'sleep cliente', inline:true, min:0, max:5000, def:1200}],
@@ -1170,11 +1232,13 @@ function checkHList(list, hd, add, vars){
       if (op){
         if (!hd.ops.includes(op.key)) add(hd.n, op.label + ' no se llama desde ' + hd.n, n.id);
         else if (op.i && !vars.includes('i')) add(hd.n, 'no encuentro la variable i: tiene que estar dentro de un for que la declare', n.id);
+        else if (op.needs && !vars.includes(op.needs)) add(hd.n, 'no encuentro la variable ' + op.needs + ': declárala antes con ' + op.needsTxt, n.id);
+        if (op.decl) vars.push(op.decl);
       } else if (n.op === 'sleepRnd' || n.op === 'sleepFix'){
         if (!hd.sleep) add(hd.n, 'aquí no hay sleep', n.id);
       } else if (n.op === 'sout' || n.op === 'soutName'){
         if ((n.text || '').includes('"')) add(hd.n, 'el texto no puede llevar comillas ("): cerrarían la cadena', n.id);
-      } else add(hd.n, SPECIAL[n.op] + ' se usa dentro de los métodos de ' + sc.clase + ', no en ' + hd.n, n.id);
+      } else add(hd.n, opLabel(n.op) + ' se usa dentro de los métodos de ' + sc.clase + ', no en ' + hd.n, n.id);
     }
   }
 }
@@ -1255,7 +1319,9 @@ function* execH(a, list, hd, env){
       else if (n.els) yield* execH(a, n.els, hd, env);
     } else if (n.kind === 'stmt'){
       const op = (sc.hiloOps || []).find(o => o.key === n.op);
-      if (op && op.local){
+      if (op && op.gen){
+        yield* op.gen(a);
+      } else if (op && op.local){
         op.run(a);
         yield;
       } else if (op){
@@ -1354,10 +1420,12 @@ function* execNode(a, n){
       const spec = sc.ops.find(o => o.key === n.op);
       if (spec && spec.retVar){ log(a.n + ': ' + spec.label + ' → ' + S.v[spec.retVar]); yield; return {v:S.v[spec.retVar]}; }
       if (spec){
+        /* una línea de Java puede ser varios pasos: primero lee, y en otro paso escribe */
+        if (spec.paso1){ log(a.n + ': ' + spec.paso1(S, a)); a.cur = n.id; yield; }
         S.cnt[n.op] = (S.cnt[n.op] || 0) + 1;
         if (spec.key === 'dec'){ S.entradas.push(a.n); a.dec = (a.dec || 0) + 1; }
         const f0 = sc.filled(S);
-        const msg = spec.fx(S);
+        const msg = spec.fx(S, a);
         const f1 = sc.filled(S);
         if (spec.anim && f1 !== f0){
           const up = f1 > f0;
@@ -1750,6 +1818,9 @@ function parseLine(t){
   if ((m = /^System\.out\.println\(\s*Thread\.currentThread\(\)\.getName\(\)\s*\+\s*"(.*)"\s*\);$/.exec(t))) return {kind:'stmt', op:'soutName', text:m[1]};
   if ((m = /^System\.out\.println\(\s*"(.*)"\s*\);$/.exec(t))) return {kind:'stmt', op:'sout', text:m[1]};
   const keys = pieceList().map(x => x.key), hilosSleep = !!(sc.hilos && sc.hilos.some(x => x.sleep));
+  const flat0 = t.replace(/\s+/g, '');
+  const otra = pieceList().find(x => x.g === 'Otra clase' && x.label.replace(/\s+/g, '') === flat0);
+  if (otra){ const q = otra.make(); return {kind:q.kind, op:q.op}; }
   if (/^Thread\.sleep\(.*\);$/.test(t)){
     if (/Math\.random/.test(t)){
       m = /\*\s*(\d+)\s*\)\s*\)\s*\);$/.exec(t);
@@ -2139,6 +2210,38 @@ const qOrden = (nombre, why) => r => ({
   ops:['Sí, siempre en el mismo orden', 'No, el orden cambia de una ejecución a otra'], ok:r.ordenes > 1 ? 1 : 0, why});
 
 const EXPS = {
+  llamadas:[
+    {id:'orden', tipo:'ver', titulo:'¿Siempre el mismo orden?',
+     cfg:() => ({clientes:randInt(4, 6), maxSeg:randInt(3, 5)}),
+     instr:c => 'Ejecuta la solución con ' + c.clientes + ' clientes, cada uno con una conversación de hasta ' + c.maxSeg + ' segundos. Mira en qué orden suman su tiempo.',
+     prog:SOL, q:qOrden('clientes', 'Cada cliente sortea una duración distinta y suma cuando termina: el orden cambia en cada ejecución. Lo que no cambia es el resultado: el total siempre es la suma de lo que habló cada cliente.')},
+    {id:'sinSync', tipo:'ver', titulo:'Sin synchronized',
+     reps:20,
+     cfg:() => ({clientes:6, maxSeg:3}),
+     instr:c => 'Aquí se ha quitado el synchronized de sumar(). Hay ' + c.clientes + ' clientes con conversaciones de hasta ' + c.maxSeg + ' segundos. Mira «Total» y «Debería ser».',
+     prog:() => MUT.sinSync(SOL()),
+     q:qResultado('¿Qué ocurre al repetirlo?', 'Sin synchronized dos clientes pueden estar a la vez dentro de sumar(): los dos leen el mismo total y el segundo que escribe borra la suma del primero. El tiempo de un cliente desaparece. No falla siempre, solo cuando coinciden: por eso se repite varias veces.')},
+    {id:'pocos', tipo:'ver', titulo:'Sin synchronized, con dos clientes',
+     reps:20,
+     cfg:() => ({clientes:2, maxSeg:5}),
+     instr:c => 'Igual que antes, sin synchronized, pero con solo ' + c.clientes + ' clientes y conversaciones de hasta ' + c.maxSeg + ' segundos.',
+     prog:() => MUT.sinSync(SOL()),
+     q:qResultado('¿Qué ocurre al repetirlo?', 'Con pocos clientes coinciden pocas veces: falla menos, y en algunas pruebas no falla nada. Un fallo así puede pasar meses sin verse. Que una ejecución salga bien no demuestra que esté bien: con más clientes aparece casi siempre. Por eso se pone synchronized aunque «parezca que funciona».')},
+    {id:'sinSuma', tipo:'ver', titulo:'Sin sumar',
+     cfg:() => ({clientes:randInt(3, 5), maxSeg:randInt(3, 5)}),
+     instr:c => 'Aquí sumar() está vacío. Hay ' + c.clientes + ' clientes.',
+     prog:() => MUT.quita(SOL(), 'suma'),
+     q:qResultado('¿Qué ocurre?', 'Los clientes hablan, pero nadie suma su tiempo: el total se queda en 0 y no coincide con lo que se ha hablado.')},
+    {id:'pisa', tipo:'ver', titulo:'«=» en vez de «+»',
+     cfg:() => ({clientes:randInt(3, 5), maxSeg:randInt(3, 5)}),
+     instr:c => 'Aquí sumar() hace total = segundos; en vez de sumar. Hay ' + c.clientes + ' clientes.',
+     prog:() => MUT.swap(SOL(), 'suma', 'pisa'),
+     q:qResultado('¿Qué ocurre?', 'La asignación no suma: cada cliente borra lo que había y deja solo sus segundos. El total acaba siendo lo que habló el último en escribir.')},
+    {id:'montar', tipo:'montar', titulo:'Móntalo tú',
+     cfg:() => ({clientes:6, maxSeg:3}),
+     instr:c => 'Escribe sumar() de RecursoCompartido para que, con ' + c.clientes + ' clientes, el total sea siempre la suma de lo que habló cada uno. El hilo ya está escrito. Cuando creas que está, pulsa «Comprobar».',
+     prog:null, why:'sumar() lleva synchronized y una línea: total = total + segundos;. Con synchronized solo un cliente a la vez lee y escribe el total.'}
+  ],
   cocina:[
     {id:'orden', tipo:'ver', titulo:'¿Siempre el mismo orden?',
      cfg:() => ({cocineros:randInt(5, 8), cuchillos:randInt(2, 3), sleep:pick([500, 1000])}),
