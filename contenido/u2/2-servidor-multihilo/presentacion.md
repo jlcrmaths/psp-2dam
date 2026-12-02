@@ -227,154 +227,220 @@
 --
 
 <!-- html -->
-  <h3>Solución: el saludo y el registro</h3>
-  {{codigo: ClientesConNombre/HiloServidor.java :: 20-21}}
-  {{codigo: ClientesConNombre/RecursoCompartido.java :: 5-11 @@ 3-4}}
+  <h3>Solución: el saludo con el nombre</h3>
+  {{codigo: ClientesConNombre/HiloServidor.java :: 20-22}}
   <p class="fragment">El método <code>currentThread()</code> de la clase <code>Thread</code> devuelve el hilo que está ejecutando esa línea. Su método <code>getName()</code> devuelve el nombre.</p>
+
+--
+
+<!-- html -->
+  <h3>Solución: el registro muestra quién se atiende</h3>
+  {{codigo: ClientesConNombre/RecursoCompartido.java :: 5-11 @@ 3-4}}
+  <p class="fragment">Antes del contador, el registro muestra el nombre del hilo que lo está usando, con la misma pareja de métodos.</p>
   <p class="fragment caja">El número del nombre y el del contador pueden no coincidir: «Cliente 2» puede llegar al registro antes que «Cliente 1».</p>
 
 ---
 
 <!-- html -->
-  <h3>Ejemplo: conversar con varios clientes</h3>
-  <p>Ahora el hilo no se limita a saludar: <b>conversa</b> con su cliente, como en «Lee con moderación», pero con muchos clientes a la vez.</p>
+  <h3>Ampliamos el ejercicio 1: una llamada con diálogo</h3>
+  <p>Ahora el cliente no solo se conecta: <b>mantiene una conversación</b> y el servidor mide cuánto dura. Partimos de la <b>Plantilla</b>, con sus cinco clases:</p>
   <ul>
-    <li class="fragment">El cliente dice «Hola» y el servidor contesta «Hola», varias veces.</li>
-    <li class="fragment">Cuando el cliente se despide con «Adios», el hilo de ese cliente termina.</li>
-    <li class="fragment">Cada cliente recibe un <b>número</b> al llegar, para saber quién habla.</li>
-    <li class="fragment">Un programa <b>simulador</b> lanza muchos clientes a la vez para probar el servidor.</li>
+    <li><b>Servidor</b>: acepta clientes y lanza un hilo para cada uno. Pone nombre al hilo, como en el ejercicio 1.</li>
+    <li><b>HiloServidor</b>: atiende la llamada, mide cuánto dura y se lo dice al cliente con la media.</li>
+    <li><b>RecursoCompartido</b>: cuenta las llamadas, suma sus tiempos y calcula la media.</li>
+    <li><b>Cliente</b>: saluda, habla un rato y se despide.</li>
+    <li><b>SimuladorClientes</b>: lanza muchos clientes a la vez. Viene hecho en la Plantilla.</li>
   </ul>
 
 --
 
 <!-- html -->
-  <h3>El servidor: casi igual</h3>
-  {{codigo: ServidorVariosClientes/Servidor.java :: 7-17 @@ 2|4-5|7-8|9}}
-  <ol class="peque">
-    <li class="fragment">Crea el <code>RecursoCompartido</code> una sola vez.</li>
-    <li class="fragment">Abre el puerto 12349 y avisa de que espera conexiones.</li>
-    <li class="fragment">Por cada cliente que llega: <code>accept()</code> devuelve su <code>Socket</code>.</li>
-    <li class="fragment">Un hilo nuevo atiende a ese cliente con su <code>Socket</code> y el recurso compartido. El bucle vuelve a esperar.</li>
+  <h3>Antes de programar: los turnos</h3>
+  <ol>
+    <li class="fragment"><b>Cliente</b> habla: «Hola». <b>Servidor</b> escucha.</li>
+    <li class="fragment"><b>Servidor</b> habla: «Hola Cliente 1», con el nombre de su hilo. <b>Cliente</b> lo lee y lo muestra.</li>
+    <li class="fragment"><b>Cliente</b> se calla un rato: de 1 a 5 segundos al azar. Es lo que dura la conversación.</li>
+    <li class="fragment"><b>Cliente</b> habla: «Adiós». <b>Servidor</b> escucha.</li>
+    <li class="fragment"><b>Servidor</b> habla: «Adiós Cliente 1, la llamada ha durado 3 segundos. Media hasta ahora: 2.5 segundos». <b>Cliente</b> lo lee y lo muestra.</li>
+  </ol>
+  <p class="fragment caja">Cada <code>println()</code> tiene su <code>readLine()</code> en el otro programa.</p>
+
+--
+
+<!-- html -->
+  <h3>Piensa antes de programar</h3>
+  <ol>
+    <li class="fragment">¿Quién pone el nombre «Cliente 1»: el cliente o el servidor? ¿Dónde se le da al hilo?</li>
+    <li class="fragment">¿Quién espera ese rato al azar: el cliente o el servidor?</li>
+    <li class="fragment">El servidor no sabe cuánto va a tardar el cliente. ¿Cómo puede saber cuánto ha durado la llamada?</li>
+    <li class="fragment">¿Qué dos datos tiene que guardar el recurso compartido para calcular la media?</li>
+    <li class="fragment">La media es «hasta ese momento»: ¿entre cuántas llamadas se calcula? ¿Cómo se la cuenta el servidor al cliente?</li>
+    <li class="fragment">Dos llamadas terminan a la vez y las dos suman su tiempo a la vez. ¿Qué puede salir mal?</li>
   </ol>
 
 --
 
 <!-- html -->
-  <h3>El recurso compartido: ahora reparte números</h3>
-  {{codigo: ServidorVariosClientes/RecursoCompartido.java :: 1-9 @@ 5|6|7}}
+  <div class="nuevo">
+  <h3>Lo nuevo de esta ampliación (1)</h3>
+  <div class="nuevo-item"><span class="etiqueta">Método</span><p>El método <code>random()</code> de la clase <code>Math</code> devuelve un decimal al azar, mayor o igual que 0 y menor que 1. Multiplicado por 5 sale de 0 a menos de 5.</p></div>
+  <div class="nuevo-item"><span class="etiqueta">Palabra</span><p><code>(int)</code>: quita los decimales, sin redondear. <code>(int) (Math.random() * 5)</code> da 0, 1, 2, 3 o 4. Con <code>+ 1</code> da de 1 a 5.</p></div>
+  <div class="nuevo-item"><span class="etiqueta">Método</span><p>El método <code>sleep()</code> de la clase <code>Thread</code> duerme al hilo los milisegundos que le digas. <code>segundos * 1000</code> los pasa a milisegundos.</p></div>
+  </div>
+
+--
+
+<!-- html -->
+  <div class="nuevo">
+  <h3>Lo nuevo de esta ampliación (2)</h3>
+  <div class="nuevo-item"><span class="etiqueta">Método</span><p>El método <code>currentTimeMillis()</code> de la clase <code>System</code> devuelve la hora actual en milisegundos. Restando dos horas sale el tiempo que ha pasado.</p></div>
+  <div class="nuevo-item"><span class="etiqueta">Palabra</span><p><code>long</code>: un número entero más grande que <code>int</code>. La hora en milisegundos no cabe en un <code>int</code>.</p></div>
+  <div class="nuevo-item"><span class="etiqueta">Palabra</span><p><code>(double)</code>: convierte un número a decimal antes de dividir. <code>7 / 2</code> da 3, pero <code>(double) 7 / 2</code> da 3.5.</p></div>
+  <div class="nuevo-item"><span class="etiqueta">Concepto</span><p><b>Un método que devuelve un dato</b>: <code>double</code> antes del nombre dice que devuelve un decimal, y <code>return media;</code> lo entrega a quien lo llamó.</p></div>
+  </div>
+
+--
+
+<!-- html -->
+  <h3>El servidor: pone nombre a cada hilo</h3>
+  {{codigo: ClientesConTiempo/Servidor.java :: 9-20 @@ 3|9-10|11}}
   <ol class="peque">
-    <li class="fragment">El método sigue siendo <code>synchronized</code>, pero ahora es <code>int</code>: <b>devuelve</b> un número.</li>
-    <li class="fragment">Suma 1 al contador.</li>
-    <li class="fragment">Devuelve el valor. Como solo entra un hilo a la vez, <b>cada cliente recibe un número distinto</b>: 1, 2, 3...</li>
+    <li class="fragment">Una variable <code>i</code> para numerar las llamadas, antes del <code>while</code>.</li>
+    <li class="fragment">El segundo dato del constructor de la clase <code>Thread</code> es el <b>nombre</b> del hilo: «Cliente 1», «Cliente 2»...</li>
+    <li class="fragment">Suma 1: la siguiente llamada tendrá otro número.</li>
+  </ol>
+  <p class="fragment caja">Es el mismo servidor del ejercicio 1.</p>
+
+--
+
+<!-- html -->
+  <h3>El cliente: saluda y habla un rato</h3>
+  {{codigo: ClientesConTiempo/Cliente.java :: 23-31 @@ 1-2|4-5|6|8-9}}
+  <ol class="peque">
+    <li class="fragment">Saluda con «Hola», lee la respuesta («Hola Cliente 1») y la muestra con su nombre.</li>
+    <li class="fragment">Sortea cuántos segundos hablará, de 1 a 5, y lo muestra.</li>
+    <li class="fragment">Habla: el hilo se duerme <code>segundos * 1000</code> milisegundos. El servidor no sabe nada de este número.</li>
+    <li class="fragment">Se despide con «Adiós» y lee la respuesta, que trae la duración y la media.</li>
+  </ol>
+  <p class="fragment caja">El <code>catch</code> ahora es de <code>Exception</code>: <code>Thread.sleep()</code> puede lanzar <code>InterruptedException</code>, además de <code>IOException</code>.</p>
+
+--
+
+<!-- html -->
+  <h3>El hilo del servidor: saluda y arranca el reloj</h3>
+  {{codigo: ClientesConTiempo/HiloServidor.java :: 26-31 @@ 1|3|4|5-6}}
+  <ol class="peque">
+    <li class="fragment">El nombre del hilo («Cliente 1») viene del <code>Servidor</code>, igual que en el ejercicio 1.</li>
+    <li class="fragment">Lee el saludo del cliente.</li>
+    <li class="fragment">Guarda la hora en que empieza la llamada, en un <code>long</code>.</li>
+    <li class="fragment">Muestra lo que ha dicho el cliente y le contesta con su nombre.</li>
   </ol>
 
 --
 
 <!-- html -->
-  <h3>El hilo: la conversación (1)</h3>
-  {{codigo: ServidorVariosClientes/HiloServidor.java :: 20-27 @@ 6}}
+  <h3>El hilo del servidor: despedida, duración y media</h3>
+  {{codigo: ClientesConTiempo/HiloServidor.java :: 33-41 @@ 1-2|3|4|5-9}}
   <ol class="peque">
-    <li class="fragment">Pide su número al recurso compartido y lo guarda en <code>numCliente</code>.</li>
+    <li class="fragment">Lee la despedida y guarda la hora en que acaba la llamada.</li>
+    <li class="fragment">Resta las dos horas y divide entre 1000: los milisegundos pasan a segundos.</li>
+    <li class="fragment">Registra la llamada en el recurso compartido, que <b>devuelve la media</b> hasta este momento.</li>
+    <li class="fragment">Muestra la despedida y contesta al cliente con el nombre, la duración y la media.</li>
   </ol>
 
 --
 
 <!-- html -->
-  <h3>El hilo: la conversación (2)</h3>
-  {{codigo: ServidorVariosClientes/HiloServidor.java :: 28-35 @@ 1-2|3-5|7-8}}
+  <h3>Cómo mide el servidor la llamada</h3>
+  <ol>
+    <li class="fragment">Llega el «Hola»: <code>inicio</code> = 10:00:00.000.</li>
+    <li class="fragment">El cliente habla (se duerme) 3 segundos. El servidor <b>espera</b> en <code>readLine()</code>.</li>
+    <li class="fragment">Llega el «Adiós»: <code>fin</code> = 10:00:03.012.</li>
+    <li class="fragment"><code>fin - inicio</code> = 3012 milisegundos. Dividido entre 1000 son <b>3</b> segundos: con enteros, la división descarta los decimales.</li>
+  </ol>
+  <p class="fragment caja">El servidor no sabe cuánto va a hablar el cliente: lo descubre midiendo el tiempo entre el saludo y la despedida.</p>
+
+--
+
+<!-- html -->
+  <h3>El recurso compartido: contar y sumar</h3>
+  {{codigo: ClientesConTiempo/RecursoCompartido.java :: 1-8 @@ 3-4|6|7-8}}
   <ol class="peque">
-    <li class="fragment">El bucle de «Lee con moderación»: lee una línea con <code>readLine()</code> y sigue mientras no sea <code>null</code> ni «Adios». El método <code>equalsIgnoreCase()</code> de la clase <code>String</code> compara sin distinguir mayúsculas.</li>
-    <li class="fragment">Muestra lo que dice el cliente con su número y contesta «Hola».</li>
-    <li class="fragment">Cuando el cliente se despide, muestra «Se fue el cliente» y responde «Adios».</li>
+    <li class="fragment">Dos datos privados: cuántas llamadas se han atendido y cuántos segundos han hablado entre todas.</li>
+    <li class="fragment">El método recibe los segundos de esta llamada y <b>devuelve un <code>double</code></b>: la media. Es <code>synchronized</code>: entra un solo hilo a la vez.</li>
+    <li class="fragment">Cuenta una llamada más y suma sus segundos al total.</li>
   </ol>
 
 --
 
 <!-- html -->
-  <h3>El hilo: cerrar y proteger</h3>
-  {{codigo: ServidorVariosClientes/HiloServidor.java :: 37-43 @@ 1-3|5-6}}
+  <h3>El recurso compartido: la media</h3>
+  {{codigo: ClientesConTiempo/RecursoCompartido.java :: 9-18 @@ 1|2-7|8}}
   <ol class="peque">
-    <li class="fragment">Cierra los canales y el <code>Socket</code> de <b>este</b> cliente, en orden inverso, como aprendimos.</li>
-    <li class="fragment">Si algo falla con este cliente, se muestra el error y solo termina este hilo. Los demás clientes siguen.</li>
+    <li class="fragment">La media es el total entre las llamadas contadas. El <code>(double)</code> hace que la división conserve los decimales.</li>
+    <li class="fragment">Muestra quién ha hablado, cuántos clientes van y la media hasta ahora.</li>
+    <li class="fragment"><code>return</code> entrega la media al <code>HiloServidor</code>, que se la cuenta al cliente.</li>
   </ol>
 
 --
 
 <!-- html -->
-  <h3>Un cliente a mano: conversar</h3>
-  {{codigo: ServidorVariosClientes/UnCliente.java :: 9-22 @@ 2-6|8|10-14}}
-  <ol class="peque">
-    <li class="fragment">Se conecta y abre sus canales.</li>
-    <li class="fragment">Saluda con «Hola».</li>
-    <li class="fragment">Diez vueltas: escribe lo que le dice el servidor y contesta «Hola».</li>
+  <h3>¿Y si quitamos <code>synchronized</code>?</h3>
+  <p>Dos llamadas terminan casi a la vez. El tiempo total vale 7.</p>
+  <ol>
+    <li class="fragment"><b>Cliente 1</b> lee el tiempo total: <b>7</b>. Todavía no ha escrito.</li>
+    <li class="fragment"><b>Cliente 2</b> lee el tiempo total: <b>7</b>. Se ha colado entre la lectura y la escritura.</li>
+    <li class="fragment"><b>Cliente 1</b> escribe 7 + 3 = <b>10</b>.</li>
+    <li class="fragment"><b>Cliente 2</b> escribe 7 + 4 = <b>11</b>.</li>
   </ol>
+  <p class="fragment caja">Se han hablado 3 + 4 = 7 segundos más: el total debería ser <b>14</b>, pero vale <b>11</b>. El tiempo del Cliente 1 se ha perdido, y la media saldrá mal. Es una <b>condición de carrera</b>. Ocurre pocas veces, y por eso es tan peligrosa: una prueba que sale bien no demuestra que esté bien.</p>
 
 --
 
 <!-- html -->
-  <h3>Un cliente a mano: despedirse</h3>
-  {{codigo: ServidorVariosClientes/UnCliente.java :: 23-30 @@ 1-2|3|5-7}}
-  <ol class="peque">
-    <li class="fragment">Se despide: lo muestra y envía «Adios».</li>
-    <li class="fragment">Lee el «Adios» del servidor. Así sabe que el servidor ha terminado con él.</li>
-    <li class="fragment">Cierra todo.</li>
-  </ol>
-
---
-
-<!-- html -->
-  <h3>Un cliente que es un hilo</h3>
-  {{codigo: ServidorVariosClientes/Cliente.java :: 7-17 @@ 1|3-4|6-11}}
-  <ol class="peque">
-    <li class="fragment">La clase <code>Cliente</code> implementa <code>Runnable</code>: es una tarea que se puede ejecutar en un hilo.</li>
-    <li class="fragment">Su trabajo va en <code>run()</code>.</li>
-    <li class="fragment">Hace lo mismo que <code>UnCliente</code>: se conecta y abre canales. El resto de <code>run()</code> es igual, sin mostrar nada por pantalla.</li>
-  </ol>
-  <p class="fragment caja">Así podemos crear muchos <code>Cliente</code>, cada uno en su propio hilo, y que todos hablen con el servidor a la vez.</p>
-
---
-
-<!-- html -->
-  <h3>El simulador: muchos clientes a la vez</h3>
-  {{codigo: ServidorVariosClientes/SimuladorClientes.java :: 7-11 @@ 3|4|5}}
+  <h3>El simulador: preparar</h3>
+  {{codigo: ClientesConTiempo/SimuladorClientes.java :: 9-12 @@ 1|2|3|4}}
   <ol class="peque">
     <li class="fragment">Un <code>Scanner</code> para leer lo que escribe el usuario por teclado.</li>
     <li class="fragment">Una <code>List</code> de hilos para guardar los clientes que lance.</li>
+    <li class="fragment"><code>numCliente</code>: cuántos clientes se han lanzado en total, para no repetir nombres.</li>
     <li class="fragment">La opción del menú. El programa repite hasta que se elige la 2.</li>
   </ol>
+  <p class="fragment caja">El menú usa un <code>switch</code>. Lo explicamos en el ejercicio siguiente.</p>
 
 --
 
 <!-- html -->
   <h3>El simulador: crear y arrancar</h3>
-  {{codigo: ServidorVariosClientes/SimuladorClientes.java :: 19-26 @@ 2-4|5-8}}
+  {{codigo: ClientesConTiempo/SimuladorClientes.java :: 22-32 @@ 2-4|5-9}}
   <ol class="peque">
-    <li class="fragment">Con la opción 1 pregunta cuántos clientes quiere simular.</li>
-    <li class="fragment">Por cada uno: crea un hilo con un <code>Cliente</code>, lo guarda en la lista y lo arranca con <code>start()</code>. Todos empiezan casi a la vez.</li>
+    <li class="fragment">Con la opción 1 pregunta cuántos clientes quiere simular y lee la respuesta.</li>
+    <li class="fragment">Por cada uno: crea un hilo con un <code>Cliente</code> llamado «Cliente» más su número, lo guarda en la lista y lo arranca con <code>start()</code>. Todos empiezan casi a la vez.</li>
   </ol>
 
 --
 
 <!-- html -->
   <h3>El simulador: esperar a todos</h3>
-  {{codigo: ServidorVariosClientes/SimuladorClientes.java :: 34-38 @@ 1-3|4}}
+  {{codigo: ClientesConTiempo/SimuladorClientes.java :: 41-45 @@ 1-3|5}}
   <ol class="peque">
-    <li class="fragment">Recorre la lista y llama a <code>join()</code> de la clase <code>Thread</code> en cada hilo: espera a que todos los clientes terminen antes de volver al menú. Es el <code>join()</code> de la unidad 1.</li>
+    <li class="fragment">Recorre la lista y llama a <code>join()</code> de la clase <code>Thread</code> en cada hilo: espera a que todos los clientes terminen antes de volver al menú.</li>
     <li class="fragment">Vacía la lista para la siguiente tanda de clientes.</li>
   </ol>
 
 --
 
 <!-- html -->
-  <h3>Pruébalo: varios clientes</h3>
+  <h3>Pruébalo: muchas llamadas y la media</h3>
   <ol>
-    <li>Ejecuta <code>Servidor</code> del proyecto <code>ServidorVariosClientes</code>. Muestra «Esperando conexión...».</li>
-    <li>Ejecuta <code>SimuladorClientes</code>, elige la opción 1 y pide 3 clientes.</li>
-    <li>En la salida del servidor verás mensajes de los clientes 1, 2 y 3 <b>mezclados</b>: atiende a todos a la vez.</li>
-    <li>Al final aparece «Se fue el cliente» para cada uno.</li>
-    <li>Prueba también <code>UnCliente</code> para ver una conversación completa por pantalla.</li>
+    <li>Ejecuta <code>Servidor</code> del proyecto <code>ClientesConTiempo</code>. Muestra «Servidor iniciado...».</li>
+    <li>Ejecuta <code>SimuladorClientes</code>, elige la opción 1 y pide 6 clientes.</li>
+    <li>Las líneas de los clientes salen <b>mezcladas</b>: cada llamada dura un tiempo distinto.</li>
+    <li>Cada cliente recibe «la llamada ha durado X segundos» y la <b>media hasta ahora</b>.</li>
+    <li>La media va cambiando: la primera llamada que termina tiene como media su propio tiempo, y la última, la media de todas.</li>
+    <li>Suma tú los tiempos y divide entre el número de clientes: comprueba que la última media coincide.</li>
   </ol>
-  <p class="fragment caja">El orden exacto de los mensajes cambia cada vez que lo ejecutas. Es normal: los hilos se ejecutan a la vez y no sabemos cuál va primero.</p>
+  <p class="fragment caja">Fíjate: el «Cliente 3» del servidor puede no ser el «Cliente3» del simulador. El servidor numera por <b>orden de llegada</b>, y las conexiones no llegan en el mismo orden en que se lanzaron.</p>
 
 ---
 
@@ -387,6 +453,31 @@
     <li><b>Cliente</b>: elige al azar frase motivadora o desmotivadora y muestra la respuesta.</li>
     <li><b>SimuladorClientes</b>: lanza muchos clientes a la vez.</li>
   </ul>
+
+--
+
+<!-- html -->
+  <h3>Piensa antes de programar (1): ¿quién hace qué?</h3>
+  <ol>
+    <li class="fragment">Muchos clientes piden frase a la vez. ¿Cuántos <b>hilos</b> necesita el servidor y quién los crea?</li>
+    <li class="fragment">¿Qué hace el <code>main</code> del servidor mientras un hilo atiende a un cliente?</li>
+    <li class="fragment">¿Qué necesita el hilo para hablar con su cliente? ¿De dónde lo saca?</li>
+    <li class="fragment">¿Los clientes comparten algo entre sí o cada uno va por su lado?</li>
+  </ol>
+  <p class="fragment caja">Pista: en el ejemplo anterior el registro de llamadas se compartía y por eso era <code>synchronized</code>. Aquí, ¿hace falta algo así?</p>
+
+--
+
+<!-- html -->
+  <h3>Piensa antes de programar (2): la conversación</h3>
+  <ol>
+    <li class="fragment">¿Quién habla primero, el servidor o el cliente?</li>
+    <li class="fragment">¿Qué tiene que saber el servidor para elegir la frase? ¿Cómo se lo dice el cliente?</li>
+    <li class="fragment">¿Qué pasa si el cliente manda algo que no es ni 0 ni 1?</li>
+    <li class="fragment">¿Dónde guardamos las dos frases? ¿Pueden cambiar mientras el servidor funciona?</li>
+    <li class="fragment">Cada <code>println()</code> de un programa necesita un <code>readLine()</code> en el otro. ¿Cuántos envíos y lecturas hay en total?</li>
+  </ol>
+  <p class="fragment caja">Con las respuestas ya tienes el diseño. Ahora lo ordenamos en turnos.</p>
 
 --
 
